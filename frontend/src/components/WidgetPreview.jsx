@@ -23,6 +23,35 @@ function statHeight(b, L) {
   return parts.reduce((a, x) => a + x, 0) + 2 * (parts.length - 1) + (b.bar && L.detail ? 10 : 0)
 }
 
+/* Qué cabe en `left` puntos de alto (mismo cálculo que plan() del script) */
+function plan(blocks, size, left, L) {
+  const parts = []
+  let i = 0
+  const ROW_H = 15 * (L.value || 1) + 3
+  const LIST_TITLE_H = L.label ? 13 * L.label + 3 : 0
+  while (i < blocks.length && left > ROW_H + LIST_TITLE_H) {
+    const gap = parts.length ? GAP : 0
+    const b = blocks[i]
+    if (b.kind === 'stat') {
+      const group = []
+      for (let j = i; j < blocks.length && blocks[j].kind === 'stat' && group.length < size.cols; j++) group.push(blocks[j])
+      const h = Math.max(...group.map((g) => statHeight(g, L)))
+      if (left - gap < h - 2) break
+      i += group.length
+      parts.push({ group })
+      left -= gap + h
+    } else {
+      const maxRows = Math.max(1, Math.floor((left - gap - LIST_TITLE_H) / ROW_H))
+      const shown = Math.min(maxRows, Math.max(1, (b.rows || []).length))
+      parts.push({ list: b, maxRows, shown })
+      left -= gap + LIST_TITLE_H + shown * ROW_H
+      i++
+    }
+  }
+  return { parts, left, rows: parts.map((p) => p.shown || 0) }
+}
+const scaled = (L, k) => ({ ...L, label: L.label * k, value: L.value * k, detail: L.detail * k })
+
 function Dot({ color, size = 6 }) {
   return <span className="inline-block shrink-0 rounded-full" style={{ width: size, height: size, background: color }} />
 }
@@ -66,13 +95,13 @@ function Stat({ b }) {
   )
 }
 
-function List({ b, maxRows }) {
+function List({ b, maxRows, gap = 3 }) {
   const { L, P, tone } = useContext(Ctx)
   const V = L.value || 1
   const D = L.detail
   const rows = (b.rows || []).slice(0, maxRows)
   return (
-    <div className="flex flex-col" style={{ gap: 3 }}>
+    <div className="flex flex-col" style={{ gap }}>
       {!!L.label && (
         <div className="flex items-center justify-between gap-2 font-semibold uppercase" style={{ color: P.muted, fontSize: 10 * L.label, lineHeight: `${13 * L.label}px` }}>
           <span className="truncate">{b.label}</span>
@@ -122,7 +151,7 @@ export function WidgetPreview({ data, family, style = DEFAULT_STYLE, appAccent }
   const accentId = style.accent === 'app' ? appAccent : style.accent
   const { P, m } = palette(style, accentId)
   const tone = (t, fallback = P.text) => (t && P[t]) || fallback
-  const L = {
+  let L = {
     label: TEXT_SCALE[style.label_size],
     value: TEXT_SCALE[style.value_size],
     detail: TEXT_SCALE[style.detail_size],
@@ -133,38 +162,46 @@ export function WidgetPreview({ data, family, style = DEFAULT_STYLE, appAccent }
   const size = SIZES[family]
   const blocks = data.blocks
   const header = family !== 'small' && style.header !== false
-  const ROW_H = 15 * (L.value || 1) + 3
-  const LIST_TITLE_H = L.label ? 13 * L.label + 3 : 0
   const time = new Date(data.generated_at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-  let left = size.h - (header ? 22 : family === 'small' ? 12 : 0)
+  const room = size.h - (header ? 22 : family === 'small' ? 12 : 0)
 
-  // Mismo reparto que el script: datos seguidos en fila, listas a lo ancho
-  const out = []
-  let i = 0
-  while (i < blocks.length && left > ROW_H + LIST_TITLE_H) {
-    const gap = out.length ? GAP : 0
-    const b = blocks[i]
-    if (b.kind === 'stat') {
-      const group = []
-      for (let j = i; j < blocks.length && blocks[j].kind === 'stat' && group.length < size.cols; j++) group.push(blocks[j])
-      const h = Math.max(...group.map((g) => statHeight(g, L)))
-      if (left - gap < h - 2) break
-      i += group.length
-      out.push(
-        <div key={`s${i}`} className="flex items-start" style={{ gap: GAP }}>
-          {group.map((g, k) => (
-            <Stat key={k} b={g} />
-          ))}
-        </div>,
-      )
-      left -= gap + h
-    } else {
-      const maxRows = Math.max(1, Math.floor((left - gap - LIST_TITLE_H) / ROW_H))
-      out.push(<List key={`l${i}`} b={b} maxRows={maxRows} />)
-      left -= gap + LIST_TITLE_H + Math.min(maxRows, Math.max(1, (b.rows || []).length)) * ROW_H
-      i++
+  // Mismo reparto que el script (plan + ajuste «Espacio»)
+  const space = style.space || 'compact'
+  let lay = plan(blocks, size, room, L)
+  if (space === 'grow') {
+    let best = 1
+    for (let k = 1.05; k <= 1.8001; k += 0.05) {
+      const q = plan(blocks, size, room, scaled(L, k))
+      if (q.left < 0 || q.parts.length !== lay.parts.length || q.rows.some((r, j) => r !== lay.rows[j])) break
+      best = k
     }
+    L = scaled(L, best)
+    lay = plan(blocks, size, room, L)
   }
+  let rowGap = 3
+  let blockGap = GAP
+  if (space === 'spread') {
+    const rowGaps = lay.parts.reduce((a, p) => a + (p.list ? Math.max(0, p.shown - 1) + (L.label ? 1 : 0) : 0), 0)
+    const blockGaps = lay.parts.length - 1
+    let free = lay.left
+    if (rowGaps) {
+      const extra = Math.min(24, free / (rowGaps + blockGaps * 2))
+      rowGap += extra
+      free -= extra * rowGaps
+    }
+    if (blockGaps) blockGap += Math.min(60, free / blockGaps)
+  }
+  const out = lay.parts.map((p, k) =>
+    p.group ? (
+      <div key={k} className="flex items-start" style={{ gap: GAP }}>
+        {p.group.map((g, j) => (
+          <Stat key={j} b={g} />
+        ))}
+      </div>
+    ) : (
+      <List key={k} b={p.list} maxRows={p.maxRows} gap={rowGap} />
+    ),
+  )
 
   // Fondo: liso, degradado hacia el tono o «semáforo»
   let tint = null
@@ -177,7 +214,7 @@ export function WidgetPreview({ data, family, style = DEFAULT_STYLE, appAccent }
       amount = m ? 0.3 : 0.2
     }
   }
-  const va = style.valign
+  const va = space === 'spread' && style.valign === 'auto' ? 'center' : style.valign
   const justify = va === 'top' ? 'flex-start' : va === 'center' ? 'center' : va === 'bottom' ? 'flex-end' : out.length > 1 ? 'space-between' : 'center'
 
   return (
@@ -206,7 +243,7 @@ export function WidgetPreview({ data, family, style = DEFAULT_STYLE, appAccent }
             </span>
           </div>
         )}
-        <div className="flex min-h-0 flex-1 flex-col" style={{ gap: GAP, justifyContent: justify }}>
+        <div className="flex min-h-0 flex-1 flex-col" style={{ gap: blockGap, justifyContent: justify }}>
           {out}
         </div>
         {!header && family === 'small' && (

@@ -65,6 +65,7 @@ export const DEFAULT_STYLE = {
   accent: 'app',
   background: 'solid',
   header: true,
+  space: 'compact',
   label_size: 'm',
   value_size: 'm',
   detail_size: 'm',

@@ -647,6 +647,16 @@ function TextOptions({ style, family, onChange }) {
       <Row title="Horizontal">
         <Segmented label="Alineación horizontal" value={style.align} onChange={(align) => onChange({ align })} options={[{ value: 'auto', label: 'Auto' }, { value: 'left', label: 'Izquierda' }, { value: 'center', label: 'Centro' }, { value: 'right', label: 'Derecha' }]} />
       </Row>
+      <Row title="Espacio" help="qué hacer con el alto que sobra">
+        <Segmented label="Espacio" value={style.space} onChange={(space) => onChange({ space })} options={[{ value: 'compact', label: 'Juntos' }, { value: 'spread', label: 'Repartido' }, { value: 'grow', label: 'Más grande' }]} />
+        <span className="text-[12px] text-faint">
+          {style.space === 'spread'
+            ? 'Las filas y los bloques se separan hasta ocupar todo el alto.'
+            : style.space === 'grow'
+              ? 'El texto crece hasta llenar el widget, sin perder filas.'
+              : 'Tamaño normal; el hueco que sobre va donde diga la alineación vertical.'}
+        </span>
+      </Row>
       <Row title="Vertical">
         <Segmented label="Alineación vertical" value={style.valign} onChange={(valign) => onChange({ valign })} options={[{ value: 'auto', label: 'Auto' }, { value: 'top', label: 'Arriba' }, { value: 'center', label: 'Centro' }, { value: 'bottom', label: 'Abajo' }]} />
       </Row>

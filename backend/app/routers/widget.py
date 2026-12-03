@@ -126,6 +126,9 @@ class WidgetIn(BaseModel):
     accent: Accent = "app"
     background: Literal["solid", "gradient", "alert"] = "solid"
     header: bool = True  # «Mentodo · 12:30» arriba en el mediano y el grande
+    # Cómo se reparte el alto que sobra: juntos (y la alineación vertical decide),
+    # repartido entre filas y bloques, o texto más grande hasta llenarlo
+    space: Literal["compact", "spread", "grow"] = "compact"
     label_size: TextSize = "m"
     value_size: TextSize = "m"
     detail_size: TextSize = "m"
@@ -779,6 +782,7 @@ def build(db: Session, user: User, key: str | None, draft: dict | None = None) -
             "accent": user.accent if accent == "app" else accent,
             "background": w.get("background", "solid"),
             "header": w.get("header", True),
+            "space": w.get("space", "compact"),
             "label_size": w.get("label_size", "m"),
             "value_size": w.get("value_size", "m"),
             "detail_size": w.get("detail_size", "m"),

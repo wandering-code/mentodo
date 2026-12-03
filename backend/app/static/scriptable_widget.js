@@ -224,10 +224,10 @@ const rowScale = () => L.value || 1
 const listTitleH = () => (L.label ? 13 * L.label + 3 : 0)
 const rowH = () => 15 * rowScale() + 3
 
-function list(parent, b, width, maxRows) {
+function list(parent, b, width, maxRows, gap = 3) {
   const s = parent.addStack()
   s.layoutVertically()
-  s.spacing = 3
+  s.spacing = gap
   const V = rowScale()
   const D = L.detail
   if (L.label) {
@@ -292,6 +292,36 @@ function sizes() {
 }
 const GAP = 10
 
+// Qué cabe en `left` puntos de alto: datos seguidos en fila (hasta `cols`) y listas
+// a lo ancho con tantas filas como quepan. `rows`: filas que enseña cada lista.
+function plan(blocks, size, left) {
+  const parts = []
+  let i = 0
+  const ROW_H = rowH()
+  const LIST_TITLE_H = listTitleH()
+  while (i < blocks.length && left > ROW_H + LIST_TITLE_H) {
+    const gap = parts.length ? GAP : 0
+    const b = blocks[i]
+    if (b.kind === 'stat') {
+      const group = []
+      for (let j = i; j < blocks.length && blocks[j].kind === 'stat' && group.length < size.cols; j++) group.push(blocks[j])
+      const h = Math.max(...group.map(statHeight))
+      if (left - gap < h - 2) break
+      i += group.length
+      parts.push({ group })
+      left -= gap + h
+    } else {
+      const maxRows = Math.max(1, Math.floor((left - gap - LIST_TITLE_H) / ROW_H))
+      const shown = Math.min(maxRows, Math.max(1, (b.rows || []).length))
+      parts.push({ list: b, maxRows, shown })
+      left -= gap + LIST_TITLE_H + shown * ROW_H
+      i++
+    }
+  }
+  return { parts, left, rows: parts.map((p) => p.shown || 0) }
+}
+const scaled = (base, k) => ({ ...base, label: base.label * k, value: base.value * k, detail: base.detail * k })
+
 function build(res, family) {
   const w = new ListWidget()
   w.url = BASE + '/hoy'
@@ -334,36 +364,47 @@ function build(res, family) {
   }
 
   // Bloques dato seguidos van en fila; los de lista, a lo ancho. Primero se decide
-  // qué cabe y luego se pinta, repartiendo el hueco que sobre entre los bloques.
-  const parts = []
-  let i = 0
-  const ROW_H = rowH()
-  const LIST_TITLE_H = listTitleH()
-  while (i < blocks.length && left > ROW_H + LIST_TITLE_H) {
-    const gap = parts.length ? GAP : 0
-    const b = blocks[i]
-    if (b.kind === 'stat') {
-      const group = []
-      for (let j = i; j < blocks.length && blocks[j].kind === 'stat' && group.length < size.cols; j++) group.push(blocks[j])
-      const h = Math.max(...group.map(statHeight))
-      if (left - gap < h - 2) break
-      i += group.length
-      parts.push({ group })
-      left -= gap + h
-    } else {
-      const maxRows = Math.max(1, Math.floor((left - gap - LIST_TITLE_H) / ROW_H))
-      parts.push({ list: b, maxRows })
-      left -= gap + LIST_TITLE_H + Math.min(maxRows, Math.max(1, (b.rows || []).length)) * ROW_H
-      i++
+  // qué cabe (plan) y luego se pinta, repartiendo el hueco que sobre según el
+  // ajuste «Espacio» del widget:
+  // - compact (Juntos): tamaño normal; el hueco, según la alineación vertical.
+  // - spread (Repartido): las filas y los bloques se separan hasta llenar el alto.
+  // - grow (Más grande): el texto crece hasta llenar el alto (sin perder filas).
+  const space = style.space || 'compact'
+  let P = plan(blocks, size, left)
+  if (space === 'grow') {
+    const base = { ...L }
+    let best = 1
+    for (let k = 1.05; k <= 1.8001; k += 0.05) {
+      L = scaled(base, k)
+      const q = plan(blocks, size, left)
+      if (q.left < 0 || q.parts.length !== P.parts.length || q.rows.some((r, j) => r !== P.rows[j])) break
+      best = k
     }
+    L = scaled(base, best)
+    P = plan(blocks, size, left)
+  }
+  const parts = P.parts
+  let rowGap = 3
+  let blockGap = GAP
+  if (space === 'spread') {
+    const rowGaps = parts.reduce((a, p) => a + (p.list ? Math.max(0, p.shown - 1) + (L.label ? 1 : 0) : 0), 0)
+    const blockGaps = parts.length - 1
+    let free = P.left
+    if (rowGaps) {
+      const extra = Math.min(24, free / (rowGaps + blockGaps * 2))
+      rowGap += extra
+      free -= extra * rowGaps
+    }
+    if (blockGaps) blockGap += Math.min(60, free / blockGaps)
   }
 
-  // «auto»: un solo bloque, centrado en el hueco; varios, separados a partes iguales.
-  const va = L.valign
+  // «auto»: un solo bloque, centrado en el hueco; varios, separados a partes iguales
+  // (en «Repartido» ya van separados: lo que sobre, centrado).
+  const va = space === 'spread' && L.valign === 'auto' ? 'center' : L.valign
   if (va === 'auto' ? parts.length === 1 : va !== 'top') w.addSpacer()
   parts.forEach((p, k) => {
     if (k) {
-      w.addSpacer(GAP)
+      w.addSpacer(blockGap)
       if (va === 'auto') w.addSpacer()
     }
     if (p.group) {
@@ -373,7 +414,7 @@ function build(res, family) {
       row.topAlignContent()
       for (const g of p.group) stat(row, g, colW)
     } else {
-      list(w, p.list, size.w, p.maxRows)
+      list(w, p.list, size.w, p.maxRows, rowGap)
     }
   })
   if (va !== 'bottom') w.addSpacer()
