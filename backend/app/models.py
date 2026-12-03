@@ -33,6 +33,8 @@ class User(Base):
     prefs = Column(JSON, nullable=False, default=dict, server_default="{}")
     vault_salt = Column(String(64), nullable=True)
     vault_check = Column(String(200), nullable=True)
+    # Widgets de iOS (Scriptable): {"widgets": [{id, name, blocks, estilo…}]}
+    widget_prefs = Column(JSON, nullable=True)
     created_at = Column(DateTime(timezone=True), default=now)
 
 
@@ -348,3 +350,19 @@ class DayOff(Base):
     name = Column(String(120), nullable=False, default="")
     created_at = Column(DateTime(timezone=True), default=now)
     updated_at = Column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class PersonalToken(Base):
+    """Clave para el widget de iOS (Scriptable). Se guarda solo su hash; se ve
+    entera una vez, al crearla. Solo sirve para leer lo que el widget enseña
+    (`widget:read`): no puede crear, cambiar ni borrar nada."""
+    __tablename__ = "personal_tokens"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(60), nullable=False)
+    token_hash = Column(String(64), nullable=False, unique=True)
+    prefix = Column(String(12), nullable=False)  # «mt_AbC1…», para reconocerla
+    scopes = Column(JSON, nullable=False, default=list)
+    created_at = Column(DateTime(timezone=True), default=now)
+    last_used_at = Column(DateTime(timezone=True), nullable=True)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)

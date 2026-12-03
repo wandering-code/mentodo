@@ -20,6 +20,7 @@ import { HoursPage } from './pages/HoursPage'
 import { VacationsPage } from './pages/VacationsPage'
 import { RankingPage } from './pages/RankingPage'
 import { GuidePage } from './pages/GuidePage'
+import { WidgetsPage } from './pages/WidgetsPage'
 import { restoreVault } from './lib/vault'
 
 export default function App() {
@@ -63,6 +64,7 @@ export default function App() {
               <Route path="p/:projectId" element={<ProjectPage />} />
               <Route path="p/:projectId/ajustes" element={<ProjectSettings />} />
               <Route path="ajustes" element={<SettingsPage />} />
+              <Route path="ajustes/widgets" element={<WidgetsPage />} />
               <Route path="admin" element={<AdminPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

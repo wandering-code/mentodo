@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import {
   ArrowRight, Bell, BookOpen, CalendarRange, CircleCheckBig, Clock, Columns3, FileText, FolderKanban, GitBranch, Inbox, KeyRound, LayoutTemplate, Palette,
-  Paperclip, Search, ShieldCheck, Sparkles, Sun, Tags, Undo2, X, Zap, SlidersHorizontal, TreePalm, Trophy,
+  Paperclip, Search, ShieldCheck, Smartphone, Sparkles, Sun, Tags, Undo2, X, Zap, SlidersHorizontal, TreePalm, Trophy,
 } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { hoursOn } from '../lib/hours'
@@ -389,6 +389,20 @@ const SECTIONS = [
       ['No salir', 'En Ajustes → Parte de horas, «Salir en el ranking». Apagado, nadie ve tus cifras, pero tú sigues viendo las de los demás.'],
     ],
     to: '/ranking',
+  },
+  {
+    id: 'widgets',
+    icon: Smartphone,
+    title: 'Widgets de iOS',
+    intro: 'Lo tuyo en la pantalla de inicio y de bloqueo del iPhone sin abrir Mentodo, con la app gratuita Scriptable. Se configura en Ajustes → Widgets de iOS.',
+    items: [
+      ['Clave y script', 'Crea una clave (solo puede leer lo que sale en el widget, nunca cambiar nada) y copia el script, que ya la lleva dentro. Se pega una vez en Scriptable; los cambios de diseño llegan solos.'],
+      ['Bloques', 'Para hoy, atrasadas, próximas, esta semana, To Do, bandeja, hecho hoy, cómo va el día, un proyecto o todos, parte de horas, semana de horas, vacaciones, quién está fuera y avisos sin leer. Las tareas se pueden ver como lista o solo la cifra, y filtrar por proyectos.'],
+      ['Aspecto', 'Tema claro, oscuro o como el iPhone, el tono (el de la app u otro), fondo liso, degradado o «semáforo» (ámbar si algo vence hoy, rojo si hay atrasadas), cabecera, tamaño de cada texto y alineación. La vista previa enseña los cuatro tamaños con tus datos de ahora.'],
+      ['Varios widgets', 'Crea tantos como quieras (hasta 8) y elige cuál ve cada widget del iPhone escribiendo su nombre en «Parameter».'],
+      ['Al tocarlo', 'El widget abre Hoy; en el mediano y el grande, tocar una tarea abre esa tarea.'],
+    ],
+    to: '/ajustes/widgets',
   },
   {
     id: 'datos',

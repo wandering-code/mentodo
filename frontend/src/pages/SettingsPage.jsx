@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
-import { Bell, BellOff, Check, Download, Lock, LockOpen, LogOut, Monitor, Moon, Send, Sun } from 'lucide-react'
+import { Bell, BellOff, Check, ChevronRight, Download, Lock, LockOpen, LogOut, Monitor, Moon, Send, Smartphone, Sun } from 'lucide-react'
 import { toast } from 'sonner'
 import { useStore } from '../lib/store'
 import { post } from '../lib/api'
@@ -17,7 +17,7 @@ import { HoursSettings, ModulesSettings } from '../components/HoursSettings'
 import { hoursOn } from '../lib/hours'
 import { vacationsOn } from '../lib/vacations'
 import { TeamSettings, VacationSettings } from '../components/TeamSettings'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 const THEMES = [
   { id: 'light', name: 'Claro', icon: Sun },
@@ -153,6 +153,14 @@ export function SettingsPage() {
           </span>
           <Toggle checked={user.prefs?.today_time !== false} onChange={(v) => s.updateMe({ prefs: { today_time: v } })} />
         </label>
+      </SettingsSection>
+
+      <SettingsSection id="widgets" title="Widgets de iOS" description="Tus tareas, proyectos, parte de horas o vacaciones en la pantalla de inicio y de bloqueo del iPhone (con la app Scriptable). Tú eliges qué sale y cómo se ve.">
+        <Link to="/ajustes/widgets">
+          <Button variant="outline" type="button">
+            <Smartphone size={15} /> Configurar widgets <ChevronRight size={15} className="-mr-1 text-faint" />
+          </Button>
+        </Link>
       </SettingsSection>
 
       <SettingsSection id="modulos" title="Módulos" description="Funciones opcionales. Vienen apagadas: actívalas solo si te sirven; apagarlas las esconde sin borrar nada.">
