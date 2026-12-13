@@ -176,6 +176,8 @@ export function Shell() {
             </motion.div>
           )}
         </AnimatePresence>
+        {/* Barra fina con el título de la página al hacer scroll (PageHeader) */}
+        {desktop && <div id="page-bar" className="pointer-events-none absolute inset-x-0 top-0 z-10 [&>[aria-hidden=false]]:pointer-events-auto" />}
         <div className={cx('min-h-0 flex-1 overflow-y-auto overscroll-contain', phone && 'pb-24')} id="scroller">
           {page}
         </div>

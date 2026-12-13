@@ -18,6 +18,7 @@ import { hoursOn } from '../lib/hours'
 import { vacationsOn } from '../lib/vacations'
 import { TeamSettings, VacationSettings } from '../components/TeamSettings'
 import { Link, useLocation } from 'react-router'
+import { PageHeader } from '../components/PageHeader'
 
 const THEMES = [
   { id: 'light', name: 'Claro', icon: Sun },
@@ -113,7 +114,7 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 sm:px-8 lg:pt-12">
-      <h1 className="flex items-center gap-3 text-[30px] font-semibold tracking-[-0.03em]"><SectionIcon section="ajustes" size={34} /> Ajustes</h1>
+      <PageHeader section="ajustes" title="Ajustes" />
 
       <SettingsSection title="Apariencia" description="Se guarda en tu perfil: se aplica igual en todos tus dispositivos.">
         <div className="inline-flex rounded-xl bg-sunken p-1">

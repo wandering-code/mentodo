@@ -13,6 +13,7 @@ import { DurationChips, projectOfClient, SuggestInput, TimeField, useClientSugge
 import { HoursExport } from '../components/HoursExport'
 import { HoursBreakdown } from '../components/HoursBreakdown'
 import { Block, Button, Collapse, cx, Empty, IconButton, SectionIcon } from '../components/ui'
+import { PageHeader } from '../components/PageHeader'
 
 /* Reloj de la página: lo que depende de la hora (trabajado, cuenta atrás) se
    recalcula cada 30 s, y a medianoche la vista salta al día nuevo */
@@ -415,14 +416,16 @@ export function HoursPage() {
           holidays.has(viewKey) && ' · festivo'
         )}
       </p>
-      <div className="entra mt-1 flex items-center gap-2" style={{ '--entra-espera': '40ms' }}>
-        <h1 className="flex flex-1 items-center gap-3 text-[30px] font-semibold tracking-[-0.03em]">
-          <SectionIcon section="horas" size={34} /> Horas
-        </h1>
-        <Button variant="outline" size="sm" onClick={() => setExporting(true)}>
-          <Download size={14} /> <span className="hidden sm:inline">Exportar</span> CSV
-        </Button>
-      </div>
+      <PageHeader
+        section="horas"
+        title="Horas"
+        className="mt-1.5"
+        actions={
+          <Button variant="outline" size="sm" onClick={() => setExporting(true)}>
+            <Download size={14} /> <span className="hidden sm:inline">Exportar</span> CSV
+          </Button>
+        }
+      />
 
       {/* Semana */}
       <div className="entra mt-5" style={{ '--entra-espera': '80ms' }}>

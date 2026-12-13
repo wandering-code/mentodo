@@ -9,6 +9,7 @@ import { fmt } from '../lib/dates'
 import { CardRow } from '../components/CardRow'
 import { Block, Divider, MenuItem, MenuLabel, Popover, cx, usePopover } from '../components/ui'
 import { isInactive } from '../lib/cards'
+import { PageHeader } from '../components/PageHeader'
 
 function greeting(name) {
   const h = new Date().getHours()
@@ -99,19 +100,17 @@ export function TodoPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
-      <p className="entra text-[13px] font-medium text-faint first-letter:uppercase">
-        {fmt(new Date(), "EEEE, d 'de' MMMM")}
-      </p>
-      <h1 style={{ '--entra-espera': '40ms' }} className="entra mt-1 text-[30px] font-semibold leading-tight tracking-[-0.03em]">
-        {greeting(s.user?.display_name)}
-      </h1>
-      <p style={{ '--entra-espera': '90ms' }} className="entra mt-1.5 text-[15px] text-muted">
-        {pending === 0
+      <PageHeader
+        section="todo"
+        eyebrow={fmt(new Date(), "EEEE, d 'de' MMMM")}
+        title={greeting(s.user?.display_name)}
+        barTitle="To Do"
+        subtitle={pending === 0
           ? 'Nada pendiente en tu lista. Disfrútalo.'
           : todayTotal > 0
             ? `${todayDone} de ${todayTotal} para hoy hechas · ${pending} pendientes en total`
             : `${pending} pendientes, ninguna para hoy`}
-      </p>
+      />
 
       <div className="mt-6 flex items-center gap-2">
         <form onSubmit={add} className="flex h-11 flex-1 items-center gap-3 rounded-xl border border-line bg-surface px-3.5 shadow-soft transition-[border-color,box-shadow] focus-within:border-[color-mix(in_oklab,var(--accent)_50%,var(--line))] focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_14%,transparent)]">

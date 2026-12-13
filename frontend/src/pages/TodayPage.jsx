@@ -11,6 +11,7 @@ import { CardRow } from '../components/CardRow'
 import { Block, cx, SectionIcon } from '../components/ui'
 import { isInactive } from '../lib/cards'
 import { HoursToday } from '../components/HoursToday'
+import { PageHeader } from '../components/PageHeader'
 
 const AVAIL = [2, 4, 6, 8]
 const QUICK = [10, 30, 60]
@@ -121,15 +122,14 @@ export function TodayPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
-      <p className="entra text-[13px] font-medium text-faint first-letter:uppercase">{fmt(new Date(), "EEEE, d 'de' MMMM")}</p>
-      <h1 className="entra mt-1 flex items-center gap-3 text-[30px] font-semibold tracking-[-0.03em]" style={{ '--entra-espera': '40ms' }}>
-        <SectionIcon section="hoy" size={34} /> Hoy
-      </h1>
-      <p className="entra mt-1.5 text-[15px] text-muted" style={{ '--entra-espera': '80ms' }}>
-        {totalN === 0
+      <PageHeader
+        section="hoy"
+        eyebrow={fmt(new Date(), "EEEE, d 'de' MMMM")}
+        title="Hoy"
+        subtitle={totalN === 0
           ? 'Nada para hoy. Buen momento para adelantar algo o descansar.'
           : `${doneN} de ${totalN} hechas${planned ? ` · ${fmtMin(planned)} estimadas por delante` : ''}`}
-      </p>
+      />
 
       <HoursToday />
 
@@ -180,7 +180,6 @@ export function TodayPage() {
             title={<span className="flex items-center gap-1.5"><Star size={14} /> Lo principal</span>}
             tone="text-accent"
             highlight
-            className="border-[color-mix(in_oklab,var(--accent)_35%,var(--line))]"
           >
             <div className={cx(overflowIds.has(main.card.id) && 'opacity-60')}>
               <CardRow card={main.card} onOpen={open} showProject />

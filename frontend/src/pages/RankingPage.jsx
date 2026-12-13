@@ -8,6 +8,7 @@ import { dateOf, fmtDelta } from '../lib/hours'
 import { personHex } from '../lib/vacations'
 import { funFacts } from '../lib/funfacts'
 import { cx, IconButton, SectionIcon } from '../components/ui'
+import { PageHeader } from '../components/PageHeader'
 
 /* Ranking: horas de más y balance de la gente de tus equipos que usa el
    parte de horas. Lo ve cualquiera que esté en un equipo, use o no el
@@ -127,11 +128,7 @@ export function RankingPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-28 pt-6 sm:px-8 lg:pt-12">
-      <div className="entra flex flex-wrap items-center gap-2">
-        <h1 className="flex flex-1 items-center gap-3 text-[30px] font-semibold tracking-[-0.03em]">
-          <SectionIcon section="ranking" size={34} /> Ranking
-        </h1>
-      </div>
+      <PageHeader section="ranking" title="Ranking" />
 
       {noTeam ? (
         <div className="entra mt-8 rounded-2xl border border-line bg-surface p-6 text-center shadow-soft">

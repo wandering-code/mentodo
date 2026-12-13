@@ -8,6 +8,7 @@ import { fmt } from '../lib/dates'
 import { CardRow } from '../components/CardRow'
 import { Button, cx, IconButton, SectionIcon } from '../components/ui'
 import { isInactive } from '../lib/cards'
+import { PageHeader } from '../components/PageHeader'
 
 const fmtMin = (m) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`)
 
@@ -88,17 +89,20 @@ export function WeekPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
-      <div className="flex items-center gap-1">
-        <h1 className="flex flex-1 items-center gap-3 text-[30px] font-semibold tracking-[-0.03em]">
-          <SectionIcon section="semana" size={34} /> Semana
-        </h1>
-        <IconButton label="Semana anterior" onClick={() => setOffset((o) => o - 1)}>
-          <ChevronLeft size={18} />
-        </IconButton>
-        <IconButton label="Semana siguiente" onClick={() => setOffset((o) => Math.min(0, o + 1))} className={cx(offset === 0 && 'pointer-events-none opacity-30')}>
-          <ChevronRight size={18} />
-        </IconButton>
-      </div>
+      <PageHeader
+        section="semana"
+        title="Semana"
+        actions={
+          <>
+            <IconButton label="Semana anterior" onClick={() => setOffset((o) => o - 1)}>
+              <ChevronLeft size={18} />
+            </IconButton>
+            <IconButton label="Semana siguiente" onClick={() => setOffset((o) => Math.min(0, o + 1))} className={cx(offset === 0 && 'pointer-events-none opacity-30')}>
+              <ChevronRight size={18} />
+            </IconButton>
+          </>
+        }
+      />
       <p className="mt-1.5 text-[15px] text-muted">
         {label} · {fmt(start, 'd MMM')} – {fmt(end, 'd MMM')}
       </p>

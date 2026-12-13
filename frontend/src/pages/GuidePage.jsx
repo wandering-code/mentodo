@@ -8,6 +8,7 @@ import { useStore } from '../lib/store'
 import { hoursOn } from '../lib/hours'
 import { vacationsOn } from '../lib/vacations'
 import { Button, Checkbox, cx, IS_MAC, Kbd, LabelChip, SectionIcon } from '../components/ui'
+import { PageHeader } from '../components/PageHeader'
 
 /* Guía de uso: todo lo que hace Mentodo, consultable en cualquier momento.
    El contenido vive aquí como datos; cada sección puede llevar una pequeña
@@ -501,13 +502,7 @@ export function GuidePage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 sm:px-8 lg:pt-12">
-      <p className="entra text-[13px] font-medium text-faint">Consúltala cuando quieras</p>
-      <h1 className="entra mt-1 flex items-center gap-3 text-[30px] font-semibold tracking-[-0.03em]" style={{ '--entra-espera': '40ms' }}>
-        <SectionIcon section="guia" size={34} /> Guía
-      </h1>
-      <p className="entra mt-1.5 max-w-xl text-[15px] text-muted" style={{ '--entra-espera': '80ms' }}>
-        Todo lo que hace Mentodo, por partes. Busca algo concreto o salta a una sección.
-      </p>
+      <PageHeader section="guia" eyebrow="Consúltala cuando quieras" title="Guía" subtitle="Todo lo que hace Mentodo, por partes. Busca algo concreto o salta a una sección." />
 
       <div className="entra relative mt-5" style={{ '--entra-espera': '100ms' }}>
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />

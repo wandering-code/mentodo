@@ -441,33 +441,53 @@ export function Empty({ icon: Icon, title, children }) {
   )
 }
 
-/* Bloque con cabecera (como los meses del informe de jornadas): separa de un
-   vistazo cada grupo de una lista. Plegable si se pide. */
+/* Bloque de una lista (Lo principal, Después, cada mes del informe…): el
+   título va fuera, ligero, con su contador, y las filas dentro de una sola
+   tarjeta. Plegable si se pide; «highlight» lo marca con el tono de acento. */
 export function Block({ title, count, tone, collapsible = false, defaultOpen = true, right, children, className, highlight = false }) {
   const [open, setOpen] = useState(defaultOpen)
   const shownOpen = !collapsible || open
   const Head = collapsible ? 'button' : 'div'
   return (
-    <section className={cx('entra mt-4 overflow-hidden rounded-2xl border border-line bg-surface shadow-soft', className)} style={{ '--entra-dura': '220ms' }}>
+    <section className={cx('entra mt-6', className)} style={{ '--entra-dura': '220ms' }}>
       <Head
         {...(collapsible ? { onClick: () => setOpen((v) => !v), type: 'button' } : {})}
-        className={cx('flex w-full items-center gap-2 px-3 py-2.5 text-left', highlight ? 'bg-accent-soft' : 'bg-sunken', ' transition-[border-color] sm:px-4', shownOpen ? 'border-b border-line' : 'border-b border-transparent')}
+        className={cx('group/blk flex w-full items-center gap-2 px-1 pb-2 text-left', collapsible && 'cursor-pointer')}
       >
+        <h3 className={cx('flex min-w-0 items-center gap-1.5 text-[14px] font-semibold tracking-[-0.01em]', highlight ? 'text-accent' : tone || 'text-ink')}>{title}</h3>
+        {count != null && <span className="text-[13px] font-medium tabular-nums text-faint">{count}</span>}
         {collapsible && (
-          <ChevronRight size={15} className="shrink-0 text-faint" style={{ transform: `rotate(${open ? 90 : 0}deg)`, transition: 'transform .25s cubic-bezier(.32,.72,0,1)' }} />
+          <ChevronRight
+            size={14}
+            className="shrink-0 text-faint opacity-60 transition-opacity group-hover/blk:opacity-100"
+            style={{ transform: `rotate(${open ? 90 : 0}deg)`, transition: 'transform .25s cubic-bezier(.32,.72,0,1)' }}
+          />
         )}
-        <h3 className={cx('flex-1 text-[15px] font-semibold tracking-[-0.01em]', tone)}>{title}</h3>
+        <span className="flex-1" />
         {right}
-        {count != null && <span className="rounded-lg bg-surface px-2 py-0.5 text-[12.5px] font-medium tabular-nums text-muted">{count}</span>}
       </Head>
       {collapsible ? (
         <Collapse open={open}>
-          <div className="p-1.5 sm:p-2">{children}</div>
+          <BlockCard highlight={highlight}>{children}</BlockCard>
         </Collapse>
       ) : (
-        <div className="p-1.5 sm:p-2">{children}</div>
+        <BlockCard highlight={highlight}>{children}</BlockCard>
       )}
+      {!shownOpen && <div className="mx-1 border-b border-dashed border-line" />}
     </section>
+  )
+}
+
+function BlockCard({ highlight, children }) {
+  return (
+    <div
+      className={cx(
+        'rounded-2xl border bg-surface p-1.5 shadow-soft sm:p-2',
+        highlight ? 'border-[color-mix(in_oklab,var(--accent)_35%,var(--line))] ring-4 ring-[color-mix(in_oklab,var(--accent)_7%,transparent)]' : 'border-line',
+      )}
+    >
+      {children}
+    </div>
   )
 }
 

@@ -7,6 +7,7 @@ import { CardRow } from '../components/CardRow'
 import { ProjectPicker } from '../components/Pickers'
 import { Block, Empty, IconButton, Popover, shortcut, usePopover, SectionIcon } from '../components/ui'
 import { differenceInCalendarDays } from 'date-fns'
+import { PageHeader } from '../components/PageHeader'
 
 /* Bandeja: todo lo capturado sin decidir aún dónde va. La idea es vaciarla
    de vez en cuando moviendo cada cosa a su proyecto (o borrándola). */
@@ -37,8 +38,7 @@ export function InboxPage() {
   }
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
-      <h1 className="flex items-center gap-3 text-[30px] font-semibold tracking-[-0.03em]"><SectionIcon section="bandeja" size={34} /> Bandeja</h1>
-      <p className="mt-1.5 text-[15px] text-muted">Primero captura, después organiza. Mueve cada cosa a su sitio cuando tengas un momento.</p>
+      <PageHeader section="bandeja" title="Bandeja" subtitle="Primero captura, después organiza. Mueve cada cosa a su sitio cuando tengas un momento." />
       <form onSubmit={add} className="mt-6 flex h-11 items-center gap-3 rounded-xl border border-line bg-surface px-3.5 shadow-soft focus-within:border-[color-mix(in_oklab,var(--accent)_50%,var(--line))]">
         <Plus size={17} className="text-faint" />
         <input autoFocus={window.innerWidth > 640} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="¿Qué tienes en la cabeza?" className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint" />

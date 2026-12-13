@@ -8,6 +8,7 @@ import { del, get, post } from '../lib/api'
 import { useStore } from '../lib/store'
 import { Avatar } from '../components/Sidebar'
 import { Button, cx, IconButton, SectionIcon } from '../components/ui'
+import { PageHeader } from '../components/PageHeader'
 
 const STATUS = {
   pending: { name: 'Pendiente', cls: 'bg-[color-mix(in_oklab,#c99a1c_18%,transparent)] text-[#a67c12]' },
@@ -77,8 +78,7 @@ export function AdminPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 sm:px-8 lg:pt-12">
-      <h1 className="flex items-center gap-3 text-[30px] font-semibold tracking-[-0.03em]"><SectionIcon section="admin" size={34} /> Administración</h1>
-      <p className="mt-1.5 text-[15px] text-muted">Las cuentas nuevas no pueden entrar hasta que las apruebes.</p>
+      <PageHeader section="admin" title="Administración" subtitle="Las cuentas nuevas no pueden entrar hasta que las apruebes." />
       {pending.length > 0 && (
         <>
           <h2 className="mb-2 mt-8 text-[13px] font-medium uppercase tracking-wide text-faint">Pendientes de aprobar</h2>
