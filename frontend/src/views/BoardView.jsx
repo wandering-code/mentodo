@@ -472,7 +472,7 @@ export function BoardView({ project, view, cards, onOpen }) {
       <div
         ref={boardRef}
         className={cx(
-          'flex min-h-[60vh] items-start gap-3 overflow-x-auto overscroll-x-contain px-4 pb-10 pt-1 sm:px-8 max-sm:scroll-px-4 max-sm:[&>*]:snap-start',
+          'flex min-h-[60vh] flex-1 items-start gap-3 overflow-x-auto overscroll-x-contain px-4 pb-10 pt-1 sm:px-8 max-sm:scroll-px-4 max-sm:[&>*]:snap-start',
           // El imán de columnas se apaga mientras se arrastra: peleaba con el
           // desplazamiento automático hacia la columna de destino
           !active && 'max-sm:snap-x max-sm:snap-mandatory',

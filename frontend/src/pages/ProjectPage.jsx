@@ -107,7 +107,7 @@ export function ProjectPage() {
   const done = total.filter((c) => c.done).length
 
   return (
-    <div className="min-h-full flex-1">
+    <div className="flex min-h-full flex-1 flex-col">
       <ProjectHeader project={project} done={done} total={total.length} onSettings={() => nav(`/p/${id}/ajustes`)} />
 
       {/* La barra de pestañas sigue la franja de la cabecera (mismo tono) y la
@@ -163,7 +163,7 @@ export function ProjectPage() {
         {view && view.kind !== 'report' && <Toolbar project={project} view={view} />}
       </div>
 
-      <div key={notesTab ? 'notes' : view?.id} className="entra pt-3" style={{ '--entra-desde': 'translateY(6px)', '--entra-dura': '240ms' }}>
+      <div key={notesTab ? 'notes' : view?.id} className="entra flex flex-1 flex-col pt-3" style={{ '--entra-desde': 'translateY(6px)', '--entra-dura': '240ms' }}>
           {notesTab && (
             <div className="px-4 pb-16 pt-2 sm:px-8">
               <NotesBoard projectId={project.id} />
@@ -221,8 +221,8 @@ function ProjectHeader({ project, done, total, onSettings }) {
   return (
     <div>
       {/* Portada: banda de color plano del proyecto */}
-      <div className="relative h-16 sm:h-[92px]" style={{ background: `color-mix(in oklab, ${c} 24%, var(--surface))` }}>
-        <IconButton label="Ajustes del proyecto" onClick={onSettings} className="absolute right-3 top-3 bg-[color-mix(in_oklab,var(--surface)_70%,transparent)] backdrop-blur-sm sm:right-6">
+      <div className="relative ml-2.5 mr-0 mt-2.5 h-16 rounded-xl sm:h-[92px]" style={{ background: `color-mix(in oklab, ${c} 24%, var(--surface))` }}>
+        <IconButton label="Ajustes del proyecto" onClick={onSettings} className="absolute right-2.5 top-2.5 bg-[color-mix(in_oklab,var(--surface)_70%,transparent)] backdrop-blur-sm">
           <Settings2 size={17} />
         </IconButton>
       </div>
