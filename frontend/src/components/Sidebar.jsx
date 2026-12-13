@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { motion } from 'motion/react'
 import { SortableList, SortableRow } from './Sortable'
-import { Archive, Bell, ChevronRight, PanelLeft, Plus, Search } from 'lucide-react'
+import { Archive, Bell, ChevronRight, Plus, Search } from 'lucide-react'
 import { useStore } from '../lib/store'
-import { Collapse, cx, IconButton, IS_MAC, Kbd, SectionIcon, shortcut, spring } from './ui'
+import { Collapse, cx, IconButton, IS_MAC, Kbd, SectionIcon, spring } from './ui'
 import { Logo, Wordmark } from './Logo'
 import { isInactive } from '../lib/cards'
 import { useMenu } from '../lib/menu'
@@ -62,7 +62,7 @@ function NavItem({ to, section, children, count, onClick, end, touch }) {
   )
 }
 
-export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, touch }) {
+export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, touch, reserveToggle }) {
   const user = useStore((s) => s.user)
   // Qué secciones salen y en qué orden: Ajustes → Menú lateral (lib/menu.js)
   const menu = useMenu()
@@ -90,7 +90,7 @@ export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, t
 
   return (
     <div className="flex h-full flex-col">
-      <div className={cx("flex items-center gap-2 px-3 pb-2", touch ? "pt-5" : "pt-4")}>
+      <div className={cx('flex items-center gap-2 px-3 pb-2', touch ? 'pt-5' : 'pt-4', reserveToggle && 'pl-[58px]')}>
         <button onClick={() => nav('/')} className="flex items-center gap-2 rounded-lg px-1 py-0.5">
           <Logo size={22} />
           <Wordmark height={15} className="mt-0.5" />
@@ -253,26 +253,24 @@ function RailLink({ to, end, label, count, onClick, children, activeAlso }) {
   )
 }
 
-export function SidebarRail({ onSearch, onNotifications, onExpand }) {
+export function SidebarRail({ onSearch, onNotifications }) {
   const user = useStore((s) => s.user)
   const menu = useMenu()
   const projectsMap = useStore((s) => s.projects)
   const unread = useStore((s) => s.notifications.filter((n) => !n.read).length)
   const { inbox, todo } = useNav()
   const counts = { todo, bandeja: inbox }
-  const nav = useNavigate()
   const projects = useMemo(() => Object.values(projectsMap).filter((p) => !p.archived).sort((a, b) => a.position - b.position), [projectsMap])
   const sep = <div className="mx-auto my-2 h-px w-7 shrink-0 bg-[color-mix(in_oklab,var(--line)_80%,transparent)]" />
 
   return (
-    <div className="flex h-full flex-col items-center py-3">
-      <button onClick={() => nav('/')} title="Mentodo" className="grid size-11 shrink-0 place-items-center rounded-xl">
-        <Logo size={26} />
-      </button>
-      <IconButton label={`Buscar o capturar (${IS_MAC ? '⌘K' : 'Ctrl K'})`} onClick={onSearch} className="mt-1 size-11 rounded-xl">
+    <div className="flex h-full flex-col items-center pb-3 pt-[10px]">
+      {/* Hueco del botón de plegar/desplegar (lo pone el Shell, fijo) */}
+      <div className="size-11 shrink-0" />
+      <IconButton label={`Buscar o capturar (${IS_MAC ? '⌘K' : 'Ctrl K'})`} onClick={onSearch} className="mt-1 rounded-xl" style={{ width: 44, height: 44 }}>
         <Search size={19} />
       </IconButton>
-      <IconButton label="Avisos" onClick={onNotifications} className="relative size-11 rounded-xl">
+      <IconButton label="Avisos" onClick={onNotifications} className="relative rounded-xl" style={{ width: 44, height: 44 }}>
         <Bell size={19} />
         {unread > 0 && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-accent ring-2 ring-[var(--chrome)]" />}
       </IconButton>
@@ -302,9 +300,6 @@ export function SidebarRail({ onSearch, onNotifications, onExpand }) {
         <RailLink to="/ajustes" label="Ajustes">
           <SectionIcon section="ajustes" size={28} />
         </RailLink>
-        <IconButton label={`Mostrar barra lateral (${shortcut('\\')})`} onClick={onExpand} className="mt-1 size-11 rounded-xl">
-          <PanelLeft size={19} />
-        </IconButton>
         <span title={user?.display_name} className="mt-1">
           <Avatar user={user} size={30} />
         </span>

@@ -130,19 +130,28 @@ export function Shell() {
       {/* Barra lateral fija en escritorio, sobre el marco; el contenido va en
           un panel aparte (main) que se apoya encima */}
       <aside
-        className="hidden shrink-0 overflow-hidden lg:block"
+        className="relative hidden shrink-0 overflow-hidden lg:block"
         style={{ width: showSidebar ? 264 : 64, transition: 'width .3s cubic-bezier(.32,.72,0,1)' }}
       >
         {/* Desplegado, el menú entero; plegado, solo los iconos (SidebarRail) */}
         {showSidebar ? (
           <div key="full" className="entra h-full w-[264px]" style={{ '--entra-dura': '200ms', '--entra-desde': 'translateX(0)' }}>
-            <Sidebar {...sidebarProps} />
+            <Sidebar {...sidebarProps} reserveToggle />
           </div>
         ) : (
           <div key="rail" className="entra h-full w-16" style={{ '--entra-dura': '200ms', '--entra-desde': 'translateX(0)' }}>
-            <SidebarRail onSearch={sidebarProps.onSearch} onNotifications={sidebarProps.onNotifications} onExpand={toggleSidebar} />
+            <SidebarRail onSearch={sidebarProps.onSearch} onNotifications={sidebarProps.onNotifications} />
           </div>
         )}
+        {/* Plegar y desplegar: siempre en el mismo sitio, arriba a la izquierda,
+            esté el menú entero o solo la barra de iconos */}
+        <IconButton
+          label={`${showSidebar ? 'Plegar' : 'Desplegar'} barra lateral (${shortcut('\\')})`}
+          onClick={toggleSidebar}
+          className="absolute left-[10px] top-[10px] z-10 rounded-xl" style={{ width: 44, height: 44 }}
+        >
+          <PanelLeft size={19} />
+        </IconButton>
       </aside>
 
       {/* Menú lateral en móvil y tablet: siempre montado (abrirlo no construye
@@ -155,19 +164,7 @@ export function Shell() {
           desktop && 'my-2 mr-2 overflow-hidden rounded-[14px] border border-line shadow-soft',
         )}
       >
-        {!desktop ? (
-          <TopBar onMenu={() => setDrawer(true)} onNotifs={() => setNotifs(true)} />
-        ) : showSidebar && (
-          <div className="absolute left-3 top-3 z-20">
-            <IconButton
-              label={`${showSidebar ? 'Ocultar' : 'Mostrar'} barra lateral (${shortcut('\\')})`}
-              onClick={toggleSidebar}
-              className={cx(showSidebar && 'opacity-0 transition-opacity hover:opacity-100 focus:opacity-100')}
-            >
-              <PanelLeft size={17} />
-            </IconButton>
-          </div>
-        )}
+        {!desktop && <TopBar onMenu={() => setDrawer(true)} onNotifs={() => setNotifs(true)} />}
         <AnimatePresence>
           {!online && (
             <motion.div

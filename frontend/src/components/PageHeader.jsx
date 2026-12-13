@@ -44,7 +44,7 @@ export function PageHeader({ section, eyebrow, title, subtitle, actions, before,
           <div
             aria-hidden={!stuck}
             className={cx(
-              'flex h-12 items-center gap-2.5 border-b border-line bg-[color-mix(in_oklab,var(--bg)_82%,transparent)] pl-16 pr-6 backdrop-blur-xl transition-[opacity,transform] duration-200',
+              'flex h-12 items-center gap-2.5 border-b border-line bg-[color-mix(in_oklab,var(--bg)_82%,transparent)] px-6 backdrop-blur-xl transition-[opacity,transform] duration-200',
               stuck ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-1 opacity-0',
             )}
           >
