@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { CalendarClock, CircleCheckBig, Clock3, ListTree, Lock, MoreHorizontal, Repeat, Sunrise } from 'lucide-react'
 import { useStore } from '../lib/store'
-import { checklist, DueBadge } from './CardTile'
+import { checklist, DueBadge, usePriorityTone } from './CardTile'
 import { Checkbox, cx, LabelChip } from './ui'
 import { CheckBadge, useCardMeta } from './Properties'
 import { humanDate } from '../lib/dates'
@@ -11,19 +11,6 @@ import { addDays } from 'date-fns'
 import { allDayIso } from '../lib/dates'
 import { useDeadlineKey } from '../lib/deadline'
 import { colorHex } from '../lib/palette'
-
-/* Color de prioridad de la tarjeta, para teñir su casilla: el de su etiqueta
-   en un grupo que se llame «Prioridad». Las grises (baja) no tiñen. */
-function usePriorityTone(card) {
-  return useStore((s) => {
-    for (const id of card.label_ids) {
-      const l = s.labels[id]
-      if (!l || l.color === 'gris') continue
-      if (/prioridad|priority/i.test(s.groups[l.group_id]?.name || '')) return colorHex(l.color)
-    }
-    return null
-  })
-}
 
 /* Acciones rápidas al pasar el ratón (solo con ratón): pasar a mañana,
    meter o sacar de To Do, y el menú de la tarjeta */

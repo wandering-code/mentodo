@@ -1,3 +1,4 @@
+import { colorHex } from '../lib/palette'
 import { useMemo, useRef, useState } from 'react'
 import { haptic } from '../lib/layers'
 import {
@@ -103,14 +104,19 @@ function Column({ id, label, group, cards, onOpen, onAdd, project, collapsed, on
         <IconButton size="sm" label={collapsed ? `Desplegar «${name}»` : `Plegar «${name}»`} onClick={onToggle} className="-ml-1 -mr-1.5">
           <ChevronRight size={15} className="text-faint" style={{ transform: `rotate(${collapsed ? 0 : 90}deg)`, transition: 'transform .25s cubic-bezier(.32,.72,0,1)' }} />
         </IconButton>
+        {/* Punto del color de la etiqueta, nombre y contador en pastilla */}
         {label ? (
-          <span data-c={label.color} className="lbl rounded-md px-2 py-0.5 text-[13px] font-medium">
-            {label.name}
+          <span className="flex min-w-0 items-center gap-2">
+            <span data-c={label.color} className="lbl-dot size-2.5 shrink-0 rounded-full" />
+            <span className="truncate text-[13.5px] font-semibold tracking-[-0.005em]">{label.name}</span>
           </span>
         ) : (
-          <span className="text-[13px] font-medium text-muted">Sin {group.name.toLowerCase()}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="size-2.5 shrink-0 rounded-full border-[1.5px] border-dashed border-[var(--faint)]" />
+            <span className="truncate text-[13.5px] font-semibold tracking-[-0.005em] text-muted">Sin {group.name.toLowerCase()}</span>
+          </span>
         )}
-        <span className="text-[12.5px] tabular-nums text-faint">{cards.length}</span>
+        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[color-mix(in_oklab,var(--ink)_7%,transparent)] px-1.5 text-[11.5px] font-semibold tabular-nums text-muted">{cards.length}</span>
         {colSort && (
           // Orden propio de esta columna: discreto, y al tocarlo se cambia
           <button
@@ -149,8 +155,10 @@ function Column({ id, label, group, cards, onOpen, onAdd, project, collapsed, on
         ref={setNodeRef}
         className={cx(
           'entra flex min-h-24 flex-1 flex-col gap-2 rounded-2xl p-1.5 transition-colors duration-200',
-          isOver ? 'bg-accent-soft' : 'bg-[color-mix(in_oklab,var(--sunken)_70%,transparent)]',
+          isOver ? 'bg-accent-soft' : !label && 'border border-dashed border-line bg-[color-mix(in_oklab,var(--sunken)_45%,transparent)]',
         )}
+        // Cada columna, con un fondo muy suave del color de su etiqueta
+        style={!isOver && label ? { background: `color-mix(in oklab, ${colorHex(label.color)} 8%, var(--bg))`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${colorHex(label.color)} 10%, transparent)` } : undefined}
       >
         <SortableContext items={visible} strategy={verticalListSortingStrategy}>
           {items.map((it) =>

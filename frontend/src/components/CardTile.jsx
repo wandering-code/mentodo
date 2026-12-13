@@ -1,6 +1,7 @@
 import { forwardRef, memo } from 'react'
-import { AlarmClock, CalendarClock, Timer, Layers, ListTree, Lock, Paperclip, Repeat, CalendarDays, Clock3, FileText, ListTodo } from 'lucide-react'
+import { AlarmClock, CalendarClock, CircleCheckBig, Timer, Layers, ListTree, Lock, Paperclip, Repeat, CalendarDays, Clock3, FileText, ListTodo } from 'lucide-react'
 import { useStore } from '../lib/store'
+import { colorHex } from '../lib/palette'
 import { dateInfo, readDate, useDeadlineKey } from '../lib/deadline'
 import { humanDate } from '../lib/dates'
 import { Checkbox, cx, LabelChip } from './ui'
@@ -68,6 +69,19 @@ export function DueBadge({ card, className, pill }) {
   )
 }
 
+export /* Color de prioridad de la tarjeta, para teñir su casilla: el de su etiqueta
+   en un grupo que se llame «Prioridad». Las grises (baja) no tiñen. */
+function usePriorityTone(card) {
+  return useStore((s) => {
+    for (const id of card.label_ids) {
+      const l = s.labels[id]
+      if (!l || l.color === 'gris') continue
+      if (/prioridad|priority/i.test(s.groups[l.group_id]?.name || '')) return colorHex(l.color)
+    }
+    return null
+  })
+}
+
 /* Tarjeta tal como se ve en el tablero */
 export const CardTile = memo(
   forwardRef(function CardTile({ card, hideGroupId, onOpen, dragging, overlay, stackCount, onStack, style, ...rest }, ref) {
@@ -84,6 +98,7 @@ export const CardTile = memo(
       .filter((l) => l && meta.show(`g:${l.group_id}`) && l.group_id !== hideGroupId)
       .sort((a, b) => a.group_id - b.group_id || a.position - b.position)
     const cl = checklist(card)
+    const tone = usePriorityTone(card)
     return (
       <div
         ref={ref}
@@ -99,7 +114,7 @@ export const CardTile = memo(
         )}
       >
         <div className="flex items-start gap-2.5">
-          <Checkbox checked={card.done} onChange={(done) => updateCard(card.id, { done })} size={16} className="mt-[2px]" />
+          <Checkbox checked={card.done} onChange={(done) => updateCard(card.id, { done })} size={16} className="mt-[2px]" tone={tone} />
           <div className={cx('min-w-0 flex-1 text-[14px] leading-[1.4]', card.done ? 'text-faint line-through decoration-[var(--faint)]' : 'text-ink')}>
             {card.title || <span className="text-faint">Sin título</span>}
           </div>
@@ -120,11 +135,11 @@ export const CardTile = memo(
           )}
         </div>
         {(chips.length > 0 || hours > 0 || card.due_at || Object.keys(card.values || {}).length > 0 || files > 0 || card.recurrence || badges.blocked || badges.subtasks || meta.dates.length > 0 || meta.checks.length > 0 || cl || card.in_todo || card.estimate_minutes || card.remind_at || hasContent(card)) && (
-          <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pl-[26px]">
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 pl-[26px]">
             {chips.map((l) => (
               <LabelChip key={l.id} label={l} size="sm" />
             ))}
-            {meta.show(meta.deadline) && <DueBadge card={card} />}
+            {meta.show(meta.deadline) && <DueBadge card={card} pill />}
             {meta.checks.map(({ field: f, on }) => (
               <CheckBadge key={f.id} field={f} on={on} />
             ))}
@@ -172,7 +187,11 @@ export const CardTile = memo(
             {card.recurrence && <Repeat size={12} className="text-muted" title="Se repite" />}
             {meta.show('remind') && card.remind_at && <AlarmClock size={12} className="text-muted" />}
             {!cl && hasContent(card) && <FileText size={12} className="text-faint" />}
-            {meta.show('todo') && card.in_todo && <span className="size-1.5 rounded-full bg-accent" title="En To Do" />}
+            {meta.show('todo') && card.in_todo && (
+              <span title="En To Do" className="inline-flex text-accent">
+                <CircleCheckBig size={12} />
+              </span>
+            )}
           </div>
         )}
       </div>

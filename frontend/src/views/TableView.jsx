@@ -13,7 +13,7 @@ function HeaderCell({ field, children, view, className }) {
   const updateView = useStore((s) => s.updateView)
   if (!field)
     return (
-      <th className={cx('sticky top-0 z-[1] h-9 border-b border-line bg-bg px-3 text-left text-[12.5px] font-medium text-muted', className)}>
+      <th className={cx('h-10 border-b border-line bg-[color-mix(in_oklab,var(--ink)_3%,var(--bg))] px-3 text-left text-[12.5px] font-semibold text-faint first:rounded-tl-xl last:rounded-tr-xl', className)}>
         <span className="inline-flex items-center gap-1 whitespace-nowrap">{children}</span>
       </th>
     )
@@ -24,7 +24,7 @@ function HeaderCell({ field, children, view, className }) {
     updateView(view.id, { config: { ...view.config, sort: next ? [{ field, dir: next }] : [] } })
   }
   return (
-    <th className={cx('sticky top-0 z-[1] h-9 border-b border-line bg-bg px-3 text-left text-[12.5px] font-medium text-muted', className)}>
+    <th className={cx('h-10 border-b border-line bg-[color-mix(in_oklab,var(--ink)_3%,var(--bg))] px-3 text-left text-[12.5px] font-semibold text-faint first:rounded-tl-xl last:rounded-tr-xl', className)}>
       <button onClick={cycle} className="inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-ink">
         {children}
         {current === 'asc' && <ArrowUp size={12} className="text-accent" />}
@@ -87,7 +87,7 @@ export function TableView({ project, view, cards, onOpen }) {
 
   return (
     <div className="overflow-x-auto px-4 pb-16 sm:px-8">
-      <table className="w-full min-w-[720px] border-separate border-spacing-0">
+      <table className="w-full min-w-[720px] border-separate border-spacing-0 overflow-hidden rounded-xl border border-line bg-surface shadow-soft [&_tbody_tr:last-child_td]:border-b-0">
         <thead>
           <tr>
             <HeaderCell field="title" view={view} className="w-[34%] min-w-60">
@@ -122,7 +122,7 @@ export function TableView({ project, view, cards, onOpen }) {
           ))}
         </tbody>
       </table>
-      <form onSubmit={add} className="flex h-10 items-center gap-2.5 border-b border-line px-3 text-faint">
+      <form onSubmit={add} className="mt-1 flex h-10 items-center gap-2.5 rounded-xl px-3 text-faint transition-colors focus-within:bg-surface hover:bg-hover">
         <Plus size={16} />
         <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Nueva tarjeta" className="flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint" />
         <TemplateButton projectId={project.id} />

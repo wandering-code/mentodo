@@ -7,7 +7,7 @@ import { FIELD_KINDS, fieldValue, hasValue, hiddenInCard, hiddenInProject, moved
 import { DatePicker, LabelPicker } from './Pickers'
 import { defaultRepeatKey } from '../lib/recurrence'
 import { dateInfo, readDate, useDeadlineKey } from '../lib/deadline'
-import { cx, Divider, IconButton, LabelChip, MenuItem, MenuLabel, Popover, Toggle, usePopover } from './ui'
+import { cx, Divider, IconButton, LabelChip, MenuItem, MenuLabel, Popover, Toggle, usePopover, Checkbox } from './ui'
 
 /* Propiedades de una tarjeta: las de serie, los grupos de etiquetas y los
    campos propios del proyecto. Cada una se puede ocultar solo en esta tarjeta
@@ -266,7 +266,7 @@ export function PropValue({ prop, card, compact }) {
   if (prop.key === 'remind') return <ReminderValue card={card} compact={compact} />
   if (prop.key === 'estimate') return <EstimateValue card={card} compact={compact} />
   if (prop.key === 'repeat') return <RepeatValue card={card} compact={compact} />
-  if (prop.key === 'todo') return <TodoValue card={card} />
+  if (prop.key === 'todo') return <TodoValue card={card} compact={compact} />
   return null
 }
 
@@ -360,7 +360,7 @@ function RepeatValue({ card, compact }) {
         onClick={pop.toggle}
         className={cx('h-8 min-w-0 truncate rounded-lg px-2 text-left transition-colors hover:bg-hover', r ? 'text-ink' : 'text-faint', compact && 'w-full text-[13px]')}
       >
-        {text || (compact ? '' : 'No se repite')}
+        {text || (compact ? <span className="text-faint opacity-60">—</span> : 'No se repite')}
       </button>
       <Popover open={pop.open} anchor={pop.anchor} onClose={pop.close} width={290}>
         <MenuItem active={!r} onClick={() => (set(null), pop.close())}>
@@ -455,7 +455,7 @@ function GroupValue({ group, card, compact }) {
   return (
     <>
       <button onClick={pop.toggle} className="flex min-h-8 w-full flex-wrap items-center gap-1 rounded-lg px-2 py-1 text-left transition-colors hover:bg-hover">
-        {mine.length ? mine.map((l) => <LabelChip key={l.id} label={l} size={compact ? 'sm' : 'md'} />) : !compact && <span className="text-faint">Vacío</span>}
+        {mine.length ? mine.map((l) => <LabelChip key={l.id} label={l} size={compact ? 'sm' : 'md'} />) : compact ? <span className="text-faint opacity-60">—</span> : <span className="text-faint">Vacío</span>}
       </button>
       <Popover open={pop.open} anchor={pop.anchor} onClose={pop.close} width={250}>
         <LabelPicker
@@ -479,7 +479,7 @@ function DateButton({ at, allDay, onChange, onClear, empty = 'Sin fecha', compac
         onClick={pop.toggle}
         className={cx('h-8 whitespace-nowrap rounded-lg px-2 text-left transition-colors hover:bg-hover', at ? (overdue ? 'text-danger' : 'text-ink') : 'text-faint', compact && 'w-full text-[13px]')}
       >
-        {at ? humanDate(at, allDay) : compact ? '' : empty}
+        {at ? humanDate(at, allDay) : compact ? <span className="text-faint opacity-60">—</span> : empty}
       </button>
       <Popover open={pop.open} anchor={pop.anchor} onClose={pop.close} width={272}>
         <DatePicker
@@ -530,7 +530,7 @@ function ReminderValue({ card, compact }) {
         }}
         className={cx('h-8 whitespace-nowrap rounded-lg px-2 transition-colors hover:bg-hover', card.remind_at ? 'text-ink' : 'text-faint', compact && 'min-w-full text-left text-[13px]')}
       >
-        {card.remind_at ? humanDate(card.remind_at, false) : compact ? '' : 'Sin recordatorio'}
+        {card.remind_at ? humanDate(card.remind_at, false) : compact ? <span className="text-faint opacity-60">—</span> : 'Sin recordatorio'}
       </button>
       {card.remind_at && (
         <IconButton size="sm" label="Quitar recordatorio" onClick={() => updateCard(card.id, { remind_at: null })}>
@@ -560,9 +560,9 @@ function EstimateValue({ card, compact }) {
       <select
         value={card.estimate_minutes || ''}
         onChange={(e) => updateCard(card.id, { estimate_minutes: Number(e.target.value) || null })}
-        className={cx('h-8 w-full cursor-pointer appearance-none rounded-lg bg-transparent px-2 text-[13px] outline-none hover:bg-hover', !card.estimate_minutes && 'text-transparent hover:text-faint')}
+        className={cx('h-8 w-full cursor-pointer appearance-none rounded-lg bg-transparent px-2 text-[13px] outline-none hover:bg-hover', !card.estimate_minutes && 'text-faint')}
       >
-        <option value="">Sin estimar</option>
+        <option value="">—</option>
         {ESTIMATES.map((m) => (
           <option key={m} value={m}>
             {estLabel(m)}
@@ -589,8 +589,15 @@ function EstimateValue({ card, compact }) {
   )
 }
 
-function TodoValue({ card }) {
+function TodoValue({ card, compact }) {
   const updateCard = useStore((s) => s.updateCard)
+  // En la tabla, una casilla pequeña: el interruptor era demasiado para una celda
+  if (compact)
+    return (
+      <div className="flex h-8 items-center px-2" title={card.in_todo ? 'En To Do' : 'No está en To Do'}>
+        <Checkbox checked={card.in_todo} onChange={(in_todo) => updateCard(card.id, { in_todo })} size={16} />
+      </div>
+    )
   return (
     <div className="flex h-8 items-center px-2">
       <Toggle checked={card.in_todo} onChange={(in_todo) => updateCard(card.id, { in_todo })} label="Mostrar en To Do general" />
@@ -631,7 +638,7 @@ function FieldValue({ field, card, compact }) {
         type="number"
         inputMode="decimal"
         defaultValue={value ?? ''}
-        placeholder={compact ? '' : 'Vacío'}
+        placeholder={compact ? '—' : 'Vacío'}
         onBlur={(e) => {
           const v = e.target.value === '' ? null : Number(e.target.value)
           if (v !== (value ?? null)) set(v)
@@ -647,7 +654,7 @@ function FieldValue({ field, card, compact }) {
         key={`${card.id}:${value ?? ''}`}
         type={field.kind === 'url' ? 'url' : 'text'}
         defaultValue={value ?? ''}
-        placeholder={compact ? '' : field.kind === 'url' ? 'https://…' : 'Vacío'}
+        placeholder={compact ? '—' : field.kind === 'url' ? 'https://…' : 'Vacío'}
         onBlur={(e) => e.target.value !== (value ?? '') && set(e.target.value || null)}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         className={cx(input, field.kind === 'url' && value && 'text-accent')}

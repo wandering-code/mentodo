@@ -96,7 +96,12 @@ function Day({ day, month, cards, ghosts = [], onOpen, onAdd, compact, selected,
       className={cx(
         'group relative flex flex-col gap-0.5 border-b border-r border-line p-1 transition-colors',
         compact ? 'min-h-[54px] items-center' : 'min-h-[118px]',
-        !isSameMonth(day, month) && 'bg-[color-mix(in_oklab,var(--sunken)_50%,transparent)]',
+        // Fuera del mes, más apagado; el fin de semana, sombreado suave; hoy, con un toque del acento
+        !isSameMonth(day, month)
+          ? 'bg-[color-mix(in_oklab,var(--sunken)_60%,transparent)]'
+          : today
+            ? 'bg-[color-mix(in_oklab,var(--accent)_6%,transparent)]'
+            : (day.getDay() === 0 || day.getDay() === 6) && 'bg-[color-mix(in_oklab,var(--ink)_4%,transparent)]',
         (isOver || (compact && selected)) && 'bg-accent-soft',
       )}
     >
