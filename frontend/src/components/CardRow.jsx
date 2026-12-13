@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { CalendarClock, Clock3, ListTree, Lock, Repeat } from 'lucide-react'
+import { CalendarClock, CircleCheckBig, Clock3, ListTree, Lock, MoreHorizontal, Repeat, Sunrise } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { checklist, DueBadge } from './CardTile'
 import { Checkbox, cx, LabelChip } from './ui'
@@ -7,6 +7,66 @@ import { CheckBadge, useCardMeta } from './Properties'
 import { humanDate } from '../lib/dates'
 import { badgesFromKey, linkBadgesKey } from '../lib/links'
 import { cardMenu } from './CardMenu'
+import { addDays } from 'date-fns'
+import { allDayIso } from '../lib/dates'
+import { useDeadlineKey } from '../lib/deadline'
+import { colorHex } from '../lib/palette'
+
+/* Color de prioridad de la tarjeta, para teñir su casilla: el de su etiqueta
+   en un grupo que se llame «Prioridad». Las grises (baja) no tiñen. */
+function usePriorityTone(card) {
+  return useStore((s) => {
+    for (const id of card.label_ids) {
+      const l = s.labels[id]
+      if (!l || l.color === 'gris') continue
+      if (/prioridad|priority/i.test(s.groups[l.group_id]?.name || '')) return colorHex(l.color)
+    }
+    return null
+  })
+}
+
+/* Acciones rápidas al pasar el ratón (solo con ratón): pasar a mañana,
+   meter o sacar de To Do, y el menú de la tarjeta */
+function RowActions({ card }) {
+  const updateCard = useStore((s) => s.updateCard)
+  const key = useDeadlineKey(card.project_id)
+  const stop = (fn) => (e) => {
+    e.stopPropagation()
+    fn(e)
+  }
+  const btn = 'inline-flex h-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-ink'
+  if (card.done) return null
+  return (
+    <div className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5 opacity-0 shadow-soft transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:hidden">
+      {key === 'due' && (
+        <button
+          title="Pasar a mañana"
+          className={cx(btn, 'flex gap-1 px-1.5 text-[12px] font-medium')}
+          onClick={stop(() => {
+            const d = addDays(new Date(), 1)
+            if (card.due_at && !card.due_all_day) {
+              const t = new Date(card.due_at)
+              d.setHours(t.getHours(), t.getMinutes(), 0, 0)
+              updateCard(card.id, { due_at: d.toISOString(), due_all_day: false })
+            } else updateCard(card.id, { due_at: allDayIso(d), due_all_day: true })
+          })}
+        >
+          <Sunrise size={14} /> Mañana
+        </button>
+      )}
+      <button
+        title={card.in_todo ? 'Quitar de To Do' : 'Añadir a To Do'}
+        className={cx(btn, 'w-7', card.in_todo && 'text-accent')}
+        onClick={stop(() => updateCard(card.id, { in_todo: !card.in_todo }))}
+      >
+        <CircleCheckBig size={15} />
+      </button>
+      <button title="Más" className={cx(btn, 'w-7')} onClick={stop(cardMenu(card))}>
+        <MoreHorizontal size={15} />
+      </button>
+    </div>
+  )
+}
 
 /* Fila de tarjeta para listas (To Do, bandeja, vista lista) */
 export function CardRow({ card, onOpen, hideGroupId, showProject }) {
@@ -20,6 +80,7 @@ export function CardRow({ card, onOpen, hideGroupId, showProject }) {
     .filter((l) => l && meta.show(`g:${l.group_id}`) && l.group_id !== hideGroupId && !l.marks_done)
     .slice(0, 3)
   const cl = checklist(card)
+  const tone = usePriorityTone(card)
   return (
     <motion.div
       layout="position"
@@ -29,20 +90,21 @@ export function CardRow({ card, onOpen, hideGroupId, showProject }) {
       transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
       onClick={() => onOpen(card)}
       onContextMenu={cardMenu(card)}
-      className="group flex min-h-12 cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-hover active:bg-hover sm:min-h-11 sm:py-2"
+      className="group relative flex min-h-12 cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-hover active:bg-hover sm:min-h-11 sm:py-2"
     >
-      <Checkbox checked={card.done} onChange={(done) => updateCard(card.id, { done })} size={19} className="mt-px" />
+      <Checkbox checked={card.done} onChange={(done) => updateCard(card.id, { done })} size={19} className="mt-px" tone={tone} />
       <div className="min-w-0 flex-1">
         <div className={cx('text-[15px] leading-snug transition-colors duration-300 line-clamp-2 sm:text-[14.5px]', card.done ? 'text-faint line-through decoration-[var(--faint)]' : 'text-ink')}>
           {card.title || <span className="text-faint">Sin título</span>}
         </div>
         {(showProject || chips.length > 0 || card.due_at || Object.keys(card.values || {}).length > 0 || badges.blocked || badges.subtasks || meta.dates.length > 0 || cl || card.estimate_minutes) && (
           // El título manda: los datos van siempre debajo, nunca le quitan sitio
-          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
             <Meta card={card} chips={chips} cl={cl} meta={meta} badges={badges} project={showProject && project} />
           </div>
         )}
       </div>
+      <RowActions card={card} />
     </motion.div>
   )
 }
@@ -64,7 +126,7 @@ function Meta({ card, chips, cl, meta, badges, project }) {
           {card.estimate_minutes < 60 ? `${card.estimate_minutes}m` : `${card.estimate_minutes / 60}h`}
         </span>
       )}
-      {meta.show(meta.deadline) && <DueBadge card={card} />}
+      {meta.show(meta.deadline) && <DueBadge card={card} pill />}
       {card.recurrence && <Repeat size={12} className="text-muted" />}
       {badges.blocked && !card.done && <Lock size={12} className="text-danger" />}
       {badges.subtasks && (
@@ -82,12 +144,23 @@ function Meta({ card, chips, cl, meta, badges, project }) {
           <span className="text-faint">{field.name}</span> {humanDate(value.at, value.all_day)}
         </span>
       ))}
-      {project && (
-        <span className="inline-flex max-w-40 items-center gap-1 truncate text-[12px] text-faint">
-          <span>{project.icon}</span>
-          <span className="truncate">{project.name}</span>
-        </span>
-      )}
+      {project && <ProjectChip project={project} />}
     </>
+  )
+}
+
+/* Proyecto de la tarjeta, con su cuadradito de color como en el menú lateral */
+function ProjectChip({ project }) {
+  const c = colorHex(project.color)
+  return (
+    <span className="inline-flex h-[20px] max-w-44 items-center gap-1.5 rounded-md pr-1.5 text-[12px] text-muted">
+      <span
+        className="grid size-[18px] shrink-0 place-items-center rounded-[5px] text-[10.5px] leading-none"
+        style={{ background: `color-mix(in oklab, ${c} 16%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${c} 12%, transparent)` }}
+      >
+        {project.icon}
+      </span>
+      <span className="truncate">{project.name}</span>
+    </span>
   )
 }

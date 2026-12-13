@@ -66,7 +66,7 @@ export const IconButton = forwardRef(function IconButton({ className, label, siz
 
 /* Check redondo. Todo por CSS (transform/opacity y el trazo con
    stroke-dashoffset): a la frecuencia nativa de la pantalla. */
-export function Checkbox({ checked, onChange, size = 18, className }) {
+export function Checkbox({ checked, onChange, size = 18, className, tone }) {
   return (
     <button
       role="checkbox"
@@ -81,8 +81,12 @@ export function Checkbox({ checked, onChange, size = 18, className }) {
       style={{ width: size, height: size }}
     >
       <span
-        className={cx('absolute inset-0 rounded-full border-[1.5px]', checked ? 'chk-pop border-[var(--accent)] bg-accent' : 'border-[var(--faint)] group-hover:border-[var(--muted)]')}
-        style={{ transition: 'background-color .2s, border-color .2s' }}
+        className={cx('absolute inset-0 rounded-full border-[1.5px]', checked ? 'chk-pop border-[var(--accent)] bg-accent' : !tone && 'border-[var(--faint)] group-hover:border-[var(--muted)]')}
+        // Con tono (la prioridad de la tarea): borde de ese color y un fondo muy suave
+        style={{
+          transition: 'background-color .2s, border-color .2s',
+          ...(!checked && tone ? { borderColor: tone, borderWidth: 2, background: `color-mix(in oklab, ${tone} 10%, transparent)` } : {}),
+        }}
       />
       <svg viewBox="0 0 16 16" className="relative" style={{ width: size * 0.62, height: size * 0.62 }}>
         <path

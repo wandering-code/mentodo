@@ -28,11 +28,32 @@ export function checklist(c) {
 }
 
 /* La fecha de entrega (la que marque el proyecto), con colores de urgencia */
-export function DueBadge({ card, className }) {
+export function DueBadge({ card, className, pill }) {
   const key = useDeadlineKey(card.project_id)
   const d = readDate(card, key)
   const info = dateInfo(d, card.done)
   if (!info) return null
+  // En pastilla (filas de lista): rojo suave si está atrasada, acento si es
+  // hoy, neutra el resto
+  if (pill)
+    return (
+      <span
+        className={cx(
+          'inline-flex h-[20px] items-center gap-1 rounded-md px-1.5 text-[12px] font-medium',
+          card.done
+            ? 'text-faint'
+            : info.overdue
+              ? 'bg-[color-mix(in_oklab,var(--danger)_13%,transparent)] text-danger'
+              : info.today
+                ? 'bg-accent-soft text-accent'
+                : 'bg-[color-mix(in_oklab,var(--ink)_6%,transparent)] text-muted',
+          className,
+        )}
+      >
+        <CalendarDays size={12} />
+        {humanDate(d.at, d.allDay)}
+      </span>
+    )
   return (
     <span
       className={cx(
