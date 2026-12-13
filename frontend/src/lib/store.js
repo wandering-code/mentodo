@@ -2,7 +2,7 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { create } from 'zustand'
 import { toast } from 'sonner'
-import { api, ApiError, CLIENT_ID, del, errorMessage, get, patch, post } from './api'
+import { api, ApiError, CLIENT_ID, del, errorMessage, get, patch, post, whileWriting } from './api'
 import { applyLook } from './theme'
 
 const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]))
@@ -297,7 +297,7 @@ export const useStore = create((set, getState) => ({
     if (target.card_id) form.append('card_id', target.card_id)
     if (target.note_id) form.append('note_id', target.note_id)
     try {
-      const res = await fetch('/api/attachments', { method: 'POST', body: form, credentials: 'include', headers: { 'x-client-id': CLIENT_ID } })
+      const res = await whileWriting(() => fetch('/api/attachments', { method: 'POST', body: form, credentials: 'include', headers: { 'x-client-id': CLIENT_ID } }))
       if (!res.ok) throw new ApiError(res.status, await errorMessage(res, 'No se pudo subir el archivo'))
       const a = await res.json()
       set((s) => ({ attachments: { ...s.attachments, [a.id]: a } }))
@@ -627,6 +627,8 @@ function syncDoneLabels(s, card, done) {
 export const UNDO_MS = 8000
 const SLICES = ['projects', 'groups', 'labels', 'views', 'fields', 'notes', 'templates', 'links', 'attachments', 'cards', 'rules', 'entries', 'vacations', 'daysOff']
 const pendingDeletes = new Map() // clave → ruta de la API
+// Un borrado que aún se puede deshacer: no se recarga mientras (lib/update.js)
+export const hasPendingDeletes = () => pendingDeletes.size > 0
 
 if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => {

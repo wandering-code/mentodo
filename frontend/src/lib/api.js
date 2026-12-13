@@ -39,13 +39,27 @@ export async function errorMessage(res, fallback = 'Algo ha fallado') {
   return `${fallback} (${res.status})`
 }
 
+// Escrituras al servidor todavía en vuelo: una recarga las cortaría (lib/update.js)
+let writes = 0
+export const busyWrites = () => writes > 0
+export async function whileWriting(fn) {
+  writes++
+  try {
+    return await fn()
+  } finally {
+    writes--
+  }
+}
+
 export async function api(path, { method = 'GET', body } = {}) {
-  const res = await fetch(`/api${path}`, {
-    method,
-    credentials: 'include',
-    headers: { 'content-type': 'application/json', 'x-client-id': CLIENT_ID },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  const send = () =>
+    fetch(`/api${path}`, {
+      method,
+      credentials: 'include',
+      headers: { 'content-type': 'application/json', 'x-client-id': CLIENT_ID },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  const res = await (method === 'GET' ? send() : whileWriting(send))
   if (!res.ok) throw new ApiError(res.status, await errorMessage(res))
   return res.status === 204 ? null : res.json()
 }

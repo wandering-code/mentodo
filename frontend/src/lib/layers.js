@@ -96,6 +96,9 @@ function ensureListener() {
   )
 }
 
+// Hay alguna capa abierta (para no recargar con algo a medias: lib/update.js)
+export const hasOpenLayers = () => stack.length > 0
+
 export function useBackToClose(open, onClose) {
   const closeRef = useRef(onClose)
   closeRef.current = onClose

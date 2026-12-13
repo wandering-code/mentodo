@@ -12,6 +12,7 @@ import { NotificationsPanel } from './Notifications'
 import { CardPanel } from './CardPanel'
 import { cx, IconButton, Scrim, shortcut } from './ui'
 import { CardContextMenu } from './CardMenu'
+import { useUpdateOnNavigate } from '../lib/update'
 
 function useWide(bp) {
   const [w, setW] = useState(() => window.innerWidth >= bp)
@@ -65,6 +66,8 @@ export function Shell() {
   const online = useStore((s) => s.online)
   const [params] = useSearchParams()
   const loc = useLocation()
+  // Si hay versión nueva esperando, se carga al cambiar de pantalla
+  useUpdateOnNavigate(loc.pathname)
   const { close: closeCard, open: openCard } = useCardNav()
   // «Abrir» desde un aviso (p. ej. la siguiente de una tarea que se repite)
   const openRef = useRef(openCard)
