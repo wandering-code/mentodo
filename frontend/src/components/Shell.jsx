@@ -5,7 +5,7 @@ import { Bell, CircleCheckBig, Inbox, Menu, PanelLeft, Plus, WifiOff } from 'luc
 import { useStore } from '../lib/store'
 import { useCardNav } from '../lib/nav'
 import { ARRIVE, css, LEAVE, useBackToClose } from '../lib/layers'
-import { Sidebar, useNav } from './Sidebar'
+import { Sidebar, SidebarRail, useNav } from './Sidebar'
 import { CommandPalette } from './CommandPalette'
 import { NewProjectModal } from './NewProject'
 import { NotificationsPanel } from './Notifications'
@@ -131,11 +131,18 @@ export function Shell() {
           un panel aparte (main) que se apoya encima */}
       <aside
         className="hidden shrink-0 overflow-hidden lg:block"
-        style={{ width: showSidebar ? 264 : 0, transition: 'width .3s cubic-bezier(.32,.72,0,1)' }}
+        style={{ width: showSidebar ? 264 : 64, transition: 'width .3s cubic-bezier(.32,.72,0,1)' }}
       >
-        <div className="h-full w-[264px]" style={{ opacity: showSidebar ? 1 : 0, transition: 'opacity .2s' }}>
-          <Sidebar {...sidebarProps} />
-        </div>
+        {/* Desplegado, el menú entero; plegado, solo los iconos (SidebarRail) */}
+        {showSidebar ? (
+          <div key="full" className="entra h-full w-[264px]" style={{ '--entra-dura': '200ms', '--entra-desde': 'translateX(0)' }}>
+            <Sidebar {...sidebarProps} />
+          </div>
+        ) : (
+          <div key="rail" className="entra h-full w-16" style={{ '--entra-dura': '200ms', '--entra-desde': 'translateX(0)' }}>
+            <SidebarRail onSearch={sidebarProps.onSearch} onNotifications={sidebarProps.onNotifications} onExpand={toggleSidebar} />
+          </div>
+        )}
       </aside>
 
       {/* Menú lateral en móvil y tablet: siempre montado (abrirlo no construye
@@ -146,13 +153,11 @@ export function Shell() {
         className={cx(
           'relative flex min-w-0 flex-1 flex-col bg-bg',
           desktop && 'my-2 mr-2 overflow-hidden rounded-[14px] border border-line shadow-soft',
-          desktop && !showSidebar && 'ml-2',
         )}
-        style={desktop ? { transition: 'margin .3s cubic-bezier(.32,.72,0,1)' } : undefined}
       >
         {!desktop ? (
           <TopBar onMenu={() => setDrawer(true)} onNotifs={() => setNotifs(true)} />
-        ) : (
+        ) : showSidebar && (
           <div className="absolute left-3 top-3 z-20">
             <IconButton
               label={`${showSidebar ? 'Ocultar' : 'Mostrar'} barra lateral (${shortcut('\\')})`}

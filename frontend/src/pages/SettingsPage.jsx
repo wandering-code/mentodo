@@ -13,6 +13,7 @@ import { TemplatesManager } from '../components/Templates'
 import { lockVault, useVault, vaultSupported } from '../lib/vault'
 import { Button, cx, Input, spring, Toggle, SectionIcon } from '../components/ui'
 import { SettingsSection } from './ProjectSettings'
+import { MenuSettings } from '../components/MenuSettings'
 import { HoursSettings, ModulesSettings } from '../components/HoursSettings'
 import { hoursOn } from '../lib/hours'
 import { vacationsOn } from '../lib/vacations'
@@ -144,6 +145,10 @@ export function SettingsPage() {
             </button>
           ))}
         </div>
+      </SettingsSection>
+
+      <SettingsSection title="Menú lateral" description="Qué secciones salen en el menú y en qué orden. Arrastra desde el asa para moverlas. Ajustes siempre está, abajo.">
+        <MenuSettings />
       </SettingsSection>
 
       <SettingsSection title="Hoy" description="Qué aparece en la página Hoy.">

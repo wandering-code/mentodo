@@ -2,13 +2,12 @@ import { useMemo, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { motion } from 'motion/react'
 import { SortableList, SortableRow } from './Sortable'
-import { Archive, Bell, ChevronRight, Plus, Search } from 'lucide-react'
+import { Archive, Bell, ChevronRight, PanelLeft, Plus, Search } from 'lucide-react'
 import { useStore } from '../lib/store'
-import { Collapse, cx, IconButton, IS_MAC, Kbd, SectionIcon, spring } from './ui'
+import { Collapse, cx, IconButton, IS_MAC, Kbd, SectionIcon, shortcut, spring } from './ui'
 import { Logo, Wordmark } from './Logo'
 import { isInactive } from '../lib/cards'
-import { hoursOn } from '../lib/hours'
-import { vacationsOn } from '../lib/vacations'
+import { useMenu } from '../lib/menu'
 
 export function useNav() {
   const cards = useStore((s) => s.cards)
@@ -25,10 +24,14 @@ export function useNav() {
 
 /* Marca de la entrada activa: fondo del tono de acento y una barrita a la
    izquierda. Se desliza de una entrada a otra (layoutId) en escritorio. */
-function ActiveMark({ touch }) {
+function ActiveMark({ touch, rail }) {
   return (
-    <motion.span layoutId={touch ? 'nav-active-t' : 'nav-active'} transition={touch ? { duration: 0 } : spring} className="absolute inset-0 rounded-lg bg-accent-soft">
-      <span className="absolute -left-2 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-accent" />
+    <motion.span
+      layoutId={touch ? 'nav-active-t' : rail ? 'nav-active-r' : 'nav-active'}
+      transition={touch ? { duration: 0 } : spring}
+      className={cx('absolute inset-0 bg-accent-soft', rail ? 'rounded-xl' : 'rounded-lg')}
+    >
+      <span className={cx('absolute top-1/2 w-[3px] -translate-y-1/2 rounded-r-full bg-accent', rail ? '-left-2.5 h-5' : '-left-2 h-4')} />
     </motion.span>
   )
 }
@@ -61,12 +64,13 @@ function NavItem({ to, section, children, count, onClick, end, touch }) {
 
 export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, touch }) {
   const user = useStore((s) => s.user)
-  // Ranking: para cualquiera que esté en un equipo, use o no el parte de horas
-  const inTeam = useStore((s) => s.teams.some((t) => t.members.some((m) => m.user_id === s.user?.id && m.status === 'active')))
+  // Qué secciones salen y en qué orden: Ajustes → Menú lateral (lib/menu.js)
+  const menu = useMenu()
   const projectsMap = useStore((s) => s.projects)
   const notifications = useStore((s) => s.notifications)
   const updateProject = useStore((s) => s.updateProject)
   const { inbox, todo } = useNav()
+  const counts = { todo, bandeja: inbox }
   const [showArchived, setShowArchived] = useState(false)
   const loc = useLocation()
   const nav = useNavigate()
@@ -107,36 +111,11 @@ export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, t
           <span className="flex-1 text-left">Buscar o capturar…</span>
           {!touch && <Kbd>{IS_MAC ? '⌘K' : 'Ctrl K'}</Kbd>}
         </button>
-        <NavItem touch={touch} to="/hoy" section="hoy" onClick={onNavigate}>
-          Hoy
-        </NavItem>
-        <NavItem touch={touch} to="/" end section="todo" count={todo} onClick={onNavigate}>
-          To Do
-        </NavItem>
-        <NavItem touch={touch} to="/inbox" section="bandeja" count={inbox} onClick={onNavigate}>
-          Bandeja
-        </NavItem>
-        <NavItem touch={touch} to="/apuntes" section="apuntes" onClick={onNavigate}>
-          Apuntes
-        </NavItem>
-        <NavItem touch={touch} to="/semana" section="semana" onClick={onNavigate}>
-          Semana
-        </NavItem>
-        {hoursOn(user) && (
-          <NavItem touch={touch} to="/horas" section="horas" onClick={onNavigate}>
-            Horas
+        {menu.filter((m) => !m.hidden).map((m) => (
+          <NavItem key={m.id} touch={touch} to={m.to} end={m.end} section={m.id} count={counts[m.id]} onClick={onNavigate}>
+            {m.label}
           </NavItem>
-        )}
-        {vacationsOn(user) && (
-          <NavItem touch={touch} to="/vacaciones" section="vacaciones" onClick={onNavigate}>
-            Vacaciones
-          </NavItem>
-        )}
-        {inTeam && (
-          <NavItem touch={touch} to="/ranking" section="ranking" onClick={onNavigate}>
-            Ranking
-          </NavItem>
-        )}
+        ))}
       </div>
 
       <div className="mt-5 flex items-center px-4 pb-1">
@@ -215,9 +194,6 @@ export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, t
             Administración
           </NavItem>
         )}
-        <NavItem touch={touch} to="/guia" section="guia" onClick={onNavigate}>
-          Guía
-        </NavItem>
         <NavItem touch={touch} to="/ajustes" section="ajustes" onClick={onNavigate}>
           Ajustes
         </NavItem>
@@ -242,5 +218,97 @@ export function Avatar({ user, size = 26 }) {
     >
       {initial}
     </span>
+  )
+}
+
+/* Menú plegado en escritorio (como la barra de actividad de VS Code): solo
+   los iconos, algo más grandes, con el nombre al pasar el ratón. Las mismas
+   secciones y en el mismo orden que el menú desplegado. */
+function RailLink({ to, end, label, count, onClick, children, activeAlso }) {
+  const loc = useLocation()
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      draggable={false}
+      className={({ isActive }) =>
+        cx('relative grid size-11 shrink-0 place-items-center rounded-xl transition-colors duration-150', !(isActive || activeAlso?.(loc.pathname)) && 'hover:bg-hover')
+      }
+    >
+      {({ isActive }) => (
+        <>
+          {(isActive || activeAlso?.(loc.pathname)) && <ActiveMark rail />}
+          <span className="relative">{children}</span>
+          {count > 0 && (
+            <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full border border-line bg-surface px-1 text-[10px] font-semibold tabular-nums text-muted">
+              {count > 99 ? '99+' : count}
+            </span>
+          )}
+        </>
+      )}
+    </NavLink>
+  )
+}
+
+export function SidebarRail({ onSearch, onNotifications, onExpand }) {
+  const user = useStore((s) => s.user)
+  const menu = useMenu()
+  const projectsMap = useStore((s) => s.projects)
+  const unread = useStore((s) => s.notifications.filter((n) => !n.read).length)
+  const { inbox, todo } = useNav()
+  const counts = { todo, bandeja: inbox }
+  const nav = useNavigate()
+  const projects = useMemo(() => Object.values(projectsMap).filter((p) => !p.archived).sort((a, b) => a.position - b.position), [projectsMap])
+  const sep = <div className="mx-auto my-2 h-px w-7 shrink-0 bg-[color-mix(in_oklab,var(--line)_80%,transparent)]" />
+
+  return (
+    <div className="flex h-full flex-col items-center py-3">
+      <button onClick={() => nav('/')} title="Mentodo" className="grid size-11 shrink-0 place-items-center rounded-xl">
+        <Logo size={26} />
+      </button>
+      <IconButton label={`Buscar o capturar (${IS_MAC ? '⌘K' : 'Ctrl K'})`} onClick={onSearch} className="mt-1 size-11 rounded-xl">
+        <Search size={19} />
+      </IconButton>
+      <IconButton label="Avisos" onClick={onNotifications} className="relative size-11 rounded-xl">
+        <Bell size={19} />
+        {unread > 0 && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-accent ring-2 ring-[var(--chrome)]" />}
+      </IconButton>
+      {sep}
+      <div className="flex shrink-0 flex-col items-center gap-0.5">
+        {menu.filter((m) => !m.hidden).map((m) => (
+          <RailLink key={m.id} to={m.to} end={m.end} label={m.label} count={counts[m.id]}>
+            <SectionIcon section={m.id} size={28} />
+          </RailLink>
+        ))}
+      </div>
+      {sep}
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto [scrollbar-width:none]">
+        {projects.map((p) => (
+          <RailLink key={p.id} to={`/p/${p.id}`} label={p.name} activeAlso={(path) => path.startsWith(`/p/${p.id}/`)}>
+            <span className="text-[19px] leading-none">{p.icon}</span>
+          </RailLink>
+        ))}
+      </div>
+      {sep}
+      <div className="flex shrink-0 flex-col items-center gap-0.5">
+        {user?.is_admin && (
+          <RailLink to="/admin" label="Administración">
+            <SectionIcon section="admin" size={28} />
+          </RailLink>
+        )}
+        <RailLink to="/ajustes" label="Ajustes">
+          <SectionIcon section="ajustes" size={28} />
+        </RailLink>
+        <IconButton label={`Mostrar barra lateral (${shortcut('\\')})`} onClick={onExpand} className="mt-1 size-11 rounded-xl">
+          <PanelLeft size={19} />
+        </IconButton>
+        <span title={user?.display_name} className="mt-1">
+          <Avatar user={user} size={30} />
+        </span>
+      </div>
+    </div>
   )
 }
