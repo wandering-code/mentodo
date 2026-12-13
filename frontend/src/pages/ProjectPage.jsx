@@ -112,8 +112,9 @@ export function ProjectPage() {
 
       {/* Pestañas tipo carpeta: la activa se funde con el lienzo de debajo,
           donde va la vista. Arriba se elige qué ver; abajo, la vista. La fila
-          baja 1px (-mb-px) para que la pestaña activa tape el borde del lienzo */}
-      <div className="sticky top-0 z-10 -mb-px bg-bg pl-2.5 pt-3 [@media(hover:none)]:pr-2.5">
+          baja 1px (-mb-px) para que la pestaña activa tape el borde del lienzo; su
+          fondo no cubre ese último píxel, para que bajo las demás se vea la línea */}
+      <div className="sticky top-0 z-10 -mb-px bg-[linear-gradient(var(--bg),var(--bg))] bg-no-repeat [background-size:100%_calc(100%-1px)] pl-2.5 pt-3 [@media(hover:none)]:pr-2.5">
         <div className="flex h-10 items-end gap-1 overflow-x-auto touch-pan-x overflow-y-hidden overscroll-x-contain pr-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {/* Las pestañas se ordenan arrastrando (en el móvil, manteniendo
                 pulsada) o con «Mover…» en su menú */}
