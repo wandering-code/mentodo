@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { addDays } from 'date-fns'
-import { ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Download, LogIn, Plus, RotateCcw, SlidersHorizontal, Trash2, Utensils, Wand2 } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Download, LogIn, Plus, RotateCcw, SlidersHorizontal, Trash2, Utensils, Wand2 } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { useCardNav } from '../lib/nav'
 import { fmt } from '../lib/dates'
@@ -12,7 +12,7 @@ import {
 import { DurationChips, projectOfClient, SuggestInput, TimeField, useClientSuggestions } from '../components/HoursParts'
 import { HoursExport } from '../components/HoursExport'
 import { HoursBreakdown } from '../components/HoursBreakdown'
-import { Block, Button, Collapse, cx, Empty, IconButton } from '../components/ui'
+import { Block, Button, Collapse, cx, Empty, IconButton, SectionIcon } from '../components/ui'
 
 /* Reloj de la página: lo que depende de la hora (trabajado, cuenta atrás) se
    recalcula cada 30 s, y a medianoche la vista salta al día nuevo */
@@ -416,8 +416,8 @@ export function HoursPage() {
         )}
       </p>
       <div className="entra mt-1 flex items-center gap-2" style={{ '--entra-espera': '40ms' }}>
-        <h1 className="flex flex-1 items-center gap-2.5 text-[30px] font-semibold tracking-[-0.03em]">
-          <Clock size={26} className="text-accent" /> Horas
+        <h1 className="flex flex-1 items-center gap-3 text-[30px] font-semibold tracking-[-0.03em]">
+          <SectionIcon section="horas" size={34} /> Horas
         </h1>
         <Button variant="outline" size="sm" onClick={() => setExporting(true)}>
           <Download size={14} /> <span className="hidden sm:inline">Exportar</span> CSV

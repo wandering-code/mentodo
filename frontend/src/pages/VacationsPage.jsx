@@ -9,7 +9,7 @@ import {
   activeTeams, allowanceFor, baseFor, carryInto, daysOf, daysOffByDay, dayOffScope, indexByDay, isWorkday, overlaps, peopleOf, personHex, STATUSES, statusName, vacationsOn,
   spentIn, touchesYear, vacSettings, withDaysOff, workdaysIn, yearCount,
 } from '../lib/vacations'
-import { Block, Button, cx, IconButton, Input, Modal } from '../components/ui'
+import { Block, Button, cx, IconButton, Input, Modal, SectionIcon } from '../components/ui'
 
 /* Vacaciones: el año entero de un vistazo, con las tuyas y las de tu equipo.
    Tocar un día libre empieza a marcar un periodo (el segundo toque lo
@@ -654,8 +654,8 @@ export function VacationsPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 pb-28 pt-6 sm:px-8 lg:pt-12">
       <div className="entra flex flex-wrap items-center gap-2">
-        <h1 className="flex flex-1 items-center gap-2.5 text-[30px] font-semibold tracking-[-0.03em]">
-          <TreePalm size={26} className="text-accent" /> Vacaciones
+        <h1 className="flex flex-1 items-center gap-3 text-[30px] font-semibold tracking-[-0.03em]">
+          <SectionIcon section="vacaciones" size={34} /> Vacaciones
         </h1>
         <Button variant="ghost" onClick={() => setDraft({ kind: 'festivo', start: startDay, end: startDay, name: '', team_id: null })}>
           <CalendarOff size={16} /> Festivo

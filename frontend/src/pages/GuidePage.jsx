@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import {
-  ArrowRight, Bell, BookOpen, CalendarRange, CircleCheckBig, Clock, Columns3, FileText, FolderKanban, GitBranch, Inbox, KeyRound, LayoutTemplate, Palette,
+  ArrowRight, Bell, CalendarRange, CircleCheckBig, Clock, Columns3, FileText, FolderKanban, GitBranch, Inbox, KeyRound, LayoutTemplate, Palette,
   Paperclip, Search, ShieldCheck, Smartphone, Sparkles, Sun, Tags, Undo2, X, Zap, SlidersHorizontal, TreePalm, Trophy,
 } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { hoursOn } from '../lib/hours'
 import { vacationsOn } from '../lib/vacations'
-import { Button, Checkbox, cx, IS_MAC, Kbd, LabelChip } from '../components/ui'
+import { Button, Checkbox, cx, IS_MAC, Kbd, LabelChip, SectionIcon } from '../components/ui'
 
 /* Guía de uso: todo lo que hace Mentodo, consultable en cualquier momento.
    El contenido vive aquí como datos; cada sección puede llevar una pequeña
@@ -502,8 +502,8 @@ export function GuidePage() {
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 sm:px-8 lg:pt-12">
       <p className="entra text-[13px] font-medium text-faint">Consúltala cuando quieras</p>
-      <h1 className="entra mt-1 flex items-center gap-2.5 text-[30px] font-semibold tracking-[-0.03em]" style={{ '--entra-espera': '40ms' }}>
-        <BookOpen size={26} className="text-accent" /> Guía
+      <h1 className="entra mt-1 flex items-center gap-3 text-[30px] font-semibold tracking-[-0.03em]" style={{ '--entra-espera': '40ms' }}>
+        <SectionIcon section="guia" size={34} /> Guía
       </h1>
       <p className="entra mt-1.5 max-w-xl text-[15px] text-muted" style={{ '--entra-espera': '80ms' }}>
         Todo lo que hace Mentodo, por partes. Busca algo concreto o salta a una sección.

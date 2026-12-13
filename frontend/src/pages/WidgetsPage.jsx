@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeft, Check, ChevronDown, Copy, GripVertical, KeyRound, Plus, Smartphone, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, Copy, GripVertical, KeyRound, Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useStore } from '../lib/store'
 import { api, del, get, post } from '../lib/api'
@@ -13,7 +13,7 @@ import {
 } from '../lib/widget'
 import { SortableList, SortableRow } from '../components/Sortable'
 import { WidgetPreview } from '../components/WidgetPreview'
-import { Button, Collapse, cx, Input, Modal, Toggle } from '../components/ui'
+import { Button, Collapse, cx, Input, Modal, Toggle, SectionIcon } from '../components/ui'
 
 /* Ajustes → Widgets de iOS. Uno o varios widgets para la pantalla de inicio
    (y la de bloqueo) del iPhone, hechos con Scriptable: aquí se crea la clave,
@@ -294,8 +294,8 @@ export function WidgetsPage() {
       <Link to="/ajustes" className="inline-flex h-9 items-center gap-1 rounded-lg pr-2 text-[13.5px] text-muted hover:text-ink">
         <ArrowLeft size={16} /> Ajustes
       </Link>
-      <h1 className="mt-1 flex items-center gap-2.5 text-[30px] font-semibold tracking-[-0.03em]">
-        <Smartphone size={26} className="text-accent" /> Widgets de iOS
+      <h1 className="mt-1 flex items-center gap-3 text-[30px] font-semibold tracking-[-0.03em]">
+        <SectionIcon section="widgets" size={34} /> Widgets de iOS
       </h1>
       <p className="mt-1.5 max-w-2xl text-[15px] text-muted">
         Lo tuyo en la pantalla de inicio y de bloqueo del iPhone, sin abrir Mentodo: tareas de hoy, atrasadas, proyectos, parte de horas, vacaciones… Tú eliges qué sale y cómo se ve.

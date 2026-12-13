@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { endOfDay, isBefore, isToday, startOfDay } from 'date-fns'
-import { Coffee, Lock, Star, Sun, Timer } from 'lucide-react'
+import { Coffee, Lock, Star, Timer } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { useCardNav } from '../lib/nav'
 import { fmt } from '../lib/dates'
 import { linkBadges } from '../lib/links'
 import { deadlineOf } from '../lib/deadline'
 import { CardRow } from '../components/CardRow'
-import { Block, cx } from '../components/ui'
+import { Block, cx, SectionIcon } from '../components/ui'
 import { isInactive } from '../lib/cards'
 import { HoursToday } from '../components/HoursToday'
 
@@ -122,8 +122,8 @@ export function TodayPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
       <p className="entra text-[13px] font-medium text-faint first-letter:uppercase">{fmt(new Date(), "EEEE, d 'de' MMMM")}</p>
-      <h1 className="entra mt-1 flex items-center gap-2.5 text-[30px] font-semibold tracking-[-0.03em]" style={{ '--entra-espera': '40ms' }}>
-        <Sun size={26} className="text-accent" /> Hoy
+      <h1 className="entra mt-1 flex items-center gap-3 text-[30px] font-semibold tracking-[-0.03em]" style={{ '--entra-espera': '40ms' }}>
+        <SectionIcon section="hoy" size={34} /> Hoy
       </h1>
       <p className="entra mt-1.5 text-[15px] text-muted" style={{ '--entra-espera': '80ms' }}>
         {totalN === 0

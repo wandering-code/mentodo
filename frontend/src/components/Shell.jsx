@@ -126,10 +126,11 @@ export function Shell() {
   )
 
   return (
-    <div className="flex h-full">
-      {/* Barra lateral fija en escritorio */}
+    <div className="flex h-full lg:bg-[var(--chrome)]">
+      {/* Barra lateral fija en escritorio, sobre el marco; el contenido va en
+          un panel aparte (main) que se apoya encima */}
       <aside
-        className="hidden shrink-0 overflow-hidden border-r border-line bg-[color-mix(in_oklab,var(--sunken)_55%,var(--bg))] lg:block"
+        className="hidden shrink-0 overflow-hidden lg:block"
         style={{ width: showSidebar ? 264 : 0, transition: 'width .3s cubic-bezier(.32,.72,0,1)' }}
       >
         <div className="h-full w-[264px]" style={{ opacity: showSidebar ? 1 : 0, transition: 'opacity .2s' }}>
@@ -141,7 +142,14 @@ export function Shell() {
           nada, solo se mueve), con transición CSS y arrastrable para cerrar */}
       {!desktop && <Drawer open={drawer} onClose={() => setDrawer(false)} sidebarProps={sidebarProps} />}
 
-      <main className="relative flex min-w-0 flex-1 flex-col">
+      <main
+        className={cx(
+          'relative flex min-w-0 flex-1 flex-col bg-bg',
+          desktop && 'my-2 mr-2 overflow-hidden rounded-[14px] border border-line shadow-soft',
+          desktop && !showSidebar && 'ml-2',
+        )}
+        style={desktop ? { transition: 'margin .3s cubic-bezier(.32,.72,0,1)' } : undefined}
+      >
         {!desktop ? (
           <TopBar onMenu={() => setDrawer(true)} onNotifs={() => setNotifs(true)} />
         ) : (

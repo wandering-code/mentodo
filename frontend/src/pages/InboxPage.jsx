@@ -5,7 +5,7 @@ import { useStore } from '../lib/store'
 import { useCardNav } from '../lib/nav'
 import { CardRow } from '../components/CardRow'
 import { ProjectPicker } from '../components/Pickers'
-import { Block, Empty, IconButton, Popover, shortcut, usePopover } from '../components/ui'
+import { Block, Empty, IconButton, Popover, shortcut, usePopover, SectionIcon } from '../components/ui'
 import { differenceInCalendarDays } from 'date-fns'
 
 /* Bandeja: todo lo capturado sin decidir aún dónde va. La idea es vaciarla
@@ -37,7 +37,7 @@ export function InboxPage() {
   }
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
-      <h1 className="text-[30px] font-semibold tracking-[-0.03em]">Bandeja</h1>
+      <h1 className="flex items-center gap-3 text-[30px] font-semibold tracking-[-0.03em]"><SectionIcon section="bandeja" size={34} /> Bandeja</h1>
       <p className="mt-1.5 text-[15px] text-muted">Primero captura, después organiza. Mueve cada cosa a su sitio cuando tengas un momento.</p>
       <form onSubmit={add} className="mt-6 flex h-11 items-center gap-3 rounded-xl border border-line bg-surface px-3.5 shadow-soft focus-within:border-[color-mix(in_oklab,var(--accent)_50%,var(--line))]">
         <Plus size={17} className="text-faint" />

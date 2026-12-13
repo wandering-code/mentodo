@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronRight, X } from 'lucide-react'
 import { ARRIVE, css, LEAVE, QUICK, useBackToClose, usePresence } from '../lib/layers'
+import { SECTIONS } from '../lib/sections'
 
 // Muelles para lo poco que sigue en Motion (pastillas con layoutId)
 export const spring = { type: 'spring', stiffness: 520, damping: 38, mass: 0.7 }
@@ -467,5 +468,17 @@ export function Block({ title, count, tone, collapsible = false, defaultOpen = t
         <div className="p-1.5 sm:p-2">{children}</div>
       )}
     </section>
+  )
+}
+
+/* Icono de una sección en su cuadradito de color (lib/sections.js) */
+export function SectionIcon({ section, size = 22, className }) {
+  const sec = SECTIONS[section]
+  if (!sec) return null
+  const Icon = sec.icon
+  return (
+    <span data-c={sec.color} className={cx('sec grid shrink-0 place-items-center', className)} style={{ width: size, height: size, borderRadius: Math.round(size * 0.3) }}>
+      <Icon size={Math.round(size * 0.62)} strokeWidth={2.1} />
+    </span>
   )
 }

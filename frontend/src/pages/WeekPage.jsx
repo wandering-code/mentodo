@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { addDays, addWeeks, differenceInCalendarDays, endOfWeek, isWithinInterval, startOfWeek } from 'date-fns'
-import { Archive, CalendarRange, ChevronLeft, ChevronRight, CircleCheckBig, Hourglass, PauseCircle, Plus, Undo2 } from 'lucide-react'
+import { Archive, ChevronLeft, ChevronRight, CircleCheckBig, Hourglass, PauseCircle, Plus, Undo2 } from 'lucide-react'
 import { undoToast, useStore } from '../lib/store'
 import { useCardNav } from '../lib/nav'
 import { get } from '../lib/api'
 import { fmt } from '../lib/dates'
 import { CardRow } from '../components/CardRow'
-import { Button, cx, IconButton } from '../components/ui'
+import { Button, cx, IconButton, SectionIcon } from '../components/ui'
 import { isInactive } from '../lib/cards'
 
 const fmtMin = (m) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`)
@@ -89,8 +89,8 @@ export function WeekPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
       <div className="flex items-center gap-1">
-        <h1 className="flex flex-1 items-center gap-2.5 text-[30px] font-semibold tracking-[-0.03em]">
-          <CalendarRange size={26} className="text-accent" /> Semana
+        <h1 className="flex flex-1 items-center gap-3 text-[30px] font-semibold tracking-[-0.03em]">
+          <SectionIcon section="semana" size={34} /> Semana
         </h1>
         <IconButton label="Semana anterior" onClick={() => setOffset((o) => o - 1)}>
           <ChevronLeft size={18} />

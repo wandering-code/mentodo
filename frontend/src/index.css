@@ -37,6 +37,8 @@
   /* Velo detrás de las capas: tinta cálida, no negro puro (sobre crema corta demasiado) */
   --scrim: rgb(36 31 26 / 0.22);
   --scrim-strong: rgb(36 31 26 / 0.32);
+  /* Marco de la app en escritorio (menú lateral), alrededor del panel de contenido */
+  --chrome: #ebe7de;
   color-scheme: light;
 }
 
@@ -54,6 +56,7 @@
   --shadow-lg: 0 2px 8px rgb(0 0 0 / 0.35), 0 28px 70px -20px rgb(0 0 0 / 0.7);
   --scrim: rgb(0 0 0 / 0.45);
   --scrim-strong: rgb(0 0 0 / 0.6);
+  --chrome: #0a0a09;
   color-scheme: dark;
 }
 
@@ -156,6 +159,21 @@ select:focus-visible,
 .lbl[data-c='morado'], .lbl-dot[data-c='morado'] { --c: #7a68c9; }
 .lbl[data-c='rosa'], .lbl-dot[data-c='rosa'] { --c: #c9567f; }
 .lbl[data-c='rojo'], .lbl-dot[data-c='rojo'] { --c: #c4513f; }
+
+/* Cuadradito de color de cada sección (lib/sections.js): mismos colores que
+   las etiquetas, «accent» sigue el tono elegido en Ajustes */
+.sec { --c: #8a857b; background: color-mix(in oklab, var(--c) 24%, transparent); color: color-mix(in oklab, var(--c) 92%, var(--ink)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 14%, transparent); }
+.sec[data-c='accent'] { --c: var(--accent); }
+.sec[data-c='gris'] { --c: #8a857b; }
+.sec[data-c='marron'] { --c: #9a6b4b; }
+.sec[data-c='naranja'] { --c: #d9773a; }
+.sec[data-c='ambar'] { --c: #c99a1c; }
+.sec[data-c='verde'] { --c: #4f9a5f; }
+.sec[data-c='menta'] { --c: #2f9d86; }
+.sec[data-c='azul'] { --c: #3b78b0; }
+.sec[data-c='morado'] { --c: #7a68c9; }
+.sec[data-c='rosa'] { --c: #c9567f; }
+.sec[data-c='rojo'] { --c: #c4513f; }
 
 /* Editor de contenido de tarjeta (TipTap) */
 .prose-m { font-size: 15px; line-height: 1.65; tab-size: 4; }

@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { motion } from 'motion/react'
 import { SortableList, SortableRow } from './Sortable'
-import { Archive, Bell, BookOpen, ChevronRight, CircleCheckBig, Clock, Inbox, NotebookText, Plus, Search, Settings, Shield, Sun, CalendarRange, TreePalm, Trophy } from 'lucide-react'
+import { Archive, Bell, ChevronRight, Plus, Search } from 'lucide-react'
 import { useStore } from '../lib/store'
-import { Collapse, cx, IconButton, IS_MAC, Kbd, spring } from './ui'
+import { Collapse, cx, IconButton, IS_MAC, Kbd, SectionIcon, spring } from './ui'
 import { Logo, Wordmark } from './Logo'
 import { isInactive } from '../lib/cards'
 import { hoursOn } from '../lib/hours'
@@ -23,7 +23,17 @@ export function useNav() {
   }, [cards, hidden, labels])
 }
 
-function NavItem({ to, icon: Icon, children, count, onClick, end, touch }) {
+/* Marca de la entrada activa: fondo del tono de acento y una barrita a la
+   izquierda. Se desliza de una entrada a otra (layoutId) en escritorio. */
+function ActiveMark({ touch }) {
+  return (
+    <motion.span layoutId={touch ? 'nav-active-t' : 'nav-active'} transition={touch ? { duration: 0 } : spring} className="absolute inset-0 rounded-lg bg-accent-soft">
+      <span className="absolute -left-2 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-accent" />
+    </motion.span>
+  )
+}
+
+function NavItem({ to, section, children, count, onClick, end, touch }) {
   return (
     <NavLink
       to={to}
@@ -32,17 +42,17 @@ function NavItem({ to, icon: Icon, children, count, onClick, end, touch }) {
       className={({ isActive }) =>
         cx(
           'group relative flex items-center rounded-lg transition-colors duration-150',
-          touch ? 'h-11 gap-3 px-3 text-[15.5px]' : 'h-8 gap-2.5 px-2.5 text-[14px]',
-          isActive ? 'text-ink' : 'text-muted hover:bg-hover hover:text-ink',
+          touch ? 'h-11 gap-3 px-2.5 text-[15.5px]' : 'h-8 gap-2.5 px-2 text-[14px]',
+          isActive ? 'font-medium text-ink' : 'text-muted hover:bg-hover hover:text-ink',
         )
       }
     >
       {({ isActive }) => (
         <>
-          {isActive && <motion.span layoutId={touch ? 'nav-active-t' : 'nav-active'} transition={touch ? { duration: 0 } : spring} className="absolute inset-0 rounded-lg bg-hover" />}
-          <Icon size={touch ? 19 : 16} className={cx('relative', isActive && 'text-accent')} />
+          {isActive && <ActiveMark touch={touch} />}
+          <SectionIcon section={section} size={touch ? 26 : 21} className="relative" />
           <span className="relative flex-1 truncate">{children}</span>
-          {count > 0 && <span className="relative text-[12px] tabular-nums text-faint">{count}</span>}
+          {count > 0 && <span className={cx('relative text-[12px] tabular-nums', isActive ? 'text-accent' : 'text-faint')}>{count}</span>}
         </>
       )}
     </NavLink>
@@ -97,33 +107,33 @@ export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, t
           <span className="flex-1 text-left">Buscar o capturar…</span>
           {!touch && <Kbd>{IS_MAC ? '⌘K' : 'Ctrl K'}</Kbd>}
         </button>
-        <NavItem touch={touch} to="/hoy" icon={Sun} onClick={onNavigate}>
+        <NavItem touch={touch} to="/hoy" section="hoy" onClick={onNavigate}>
           Hoy
         </NavItem>
-        <NavItem touch={touch} to="/" end icon={CircleCheckBig} count={todo} onClick={onNavigate}>
+        <NavItem touch={touch} to="/" end section="todo" count={todo} onClick={onNavigate}>
           To Do
         </NavItem>
-        <NavItem touch={touch} to="/inbox" icon={Inbox} count={inbox} onClick={onNavigate}>
+        <NavItem touch={touch} to="/inbox" section="bandeja" count={inbox} onClick={onNavigate}>
           Bandeja
         </NavItem>
-        <NavItem touch={touch} to="/apuntes" icon={NotebookText} onClick={onNavigate}>
+        <NavItem touch={touch} to="/apuntes" section="apuntes" onClick={onNavigate}>
           Apuntes
         </NavItem>
-        <NavItem touch={touch} to="/semana" icon={CalendarRange} onClick={onNavigate}>
+        <NavItem touch={touch} to="/semana" section="semana" onClick={onNavigate}>
           Semana
         </NavItem>
         {hoursOn(user) && (
-          <NavItem touch={touch} to="/horas" icon={Clock} onClick={onNavigate}>
+          <NavItem touch={touch} to="/horas" section="horas" onClick={onNavigate}>
             Horas
           </NavItem>
         )}
         {vacationsOn(user) && (
-          <NavItem touch={touch} to="/vacaciones" icon={TreePalm} onClick={onNavigate}>
+          <NavItem touch={touch} to="/vacaciones" section="vacaciones" onClick={onNavigate}>
             Vacaciones
           </NavItem>
         )}
         {inTeam && (
-          <NavItem touch={touch} to="/ranking" icon={Trophy} onClick={onNavigate}>
+          <NavItem touch={touch} to="/ranking" section="ranking" onClick={onNavigate}>
             Ranking
           </NavItem>
         )}
@@ -148,17 +158,17 @@ export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, t
                 className={({ isActive }) =>
                   cx(
                     'group relative flex items-center rounded-lg transition-colors duration-150',
-                    touch ? 'h-11 gap-3 px-3 text-[15.5px]' : 'h-8 gap-2.5 px-2.5 text-[14px]',
-                    isActive || loc.pathname.startsWith(`/p/${p.id}/`) ? 'text-ink' : 'text-muted hover:bg-hover hover:text-ink',
+                    touch ? 'h-11 gap-3 px-2.5 text-[15.5px]' : 'h-8 gap-2.5 px-2 text-[14px]',
+                    isActive || loc.pathname.startsWith(`/p/${p.id}/`) ? 'font-medium text-ink' : 'text-muted hover:bg-hover hover:text-ink',
                   )
                 }
               >
                 {({ isActive }) => (
                   <>
                     {(isActive || loc.pathname.startsWith(`/p/${p.id}/`)) && (
-                      <motion.span layoutId={touch ? 'nav-active-t' : 'nav-active'} transition={touch ? { duration: 0 } : spring} className="absolute inset-0 rounded-lg bg-hover" />
+                      <ActiveMark touch={touch} />
                     )}
-                    <span className="relative w-4 text-center text-[14px] leading-none">{p.icon}</span>
+                    <span className={cx('relative grid shrink-0 place-items-center leading-none', touch ? 'size-[26px] text-[17px]' : 'size-[21px] text-[14px]')}>{p.icon}</span>
                     <span className="relative flex-1 truncate">{p.name}</span>
                   </>
                 )}
@@ -199,16 +209,16 @@ export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, t
         )}
       </div>
 
-      <div className="border-t border-line px-2 py-2">
+      <div className="border-t border-[color-mix(in_oklab,var(--line)_70%,transparent)] px-2 py-2">
         {user?.is_admin && (
-          <NavItem touch={touch} to="/admin" icon={Shield} onClick={onNavigate}>
+          <NavItem touch={touch} to="/admin" section="admin" onClick={onNavigate}>
             Administración
           </NavItem>
         )}
-        <NavItem touch={touch} to="/guia" icon={BookOpen} onClick={onNavigate}>
+        <NavItem touch={touch} to="/guia" section="guia" onClick={onNavigate}>
           Guía
         </NavItem>
-        <NavItem touch={touch} to="/ajustes" icon={Settings} onClick={onNavigate}>
+        <NavItem touch={touch} to="/ajustes" section="ajustes" onClick={onNavigate}>
           Ajustes
         </NavItem>
         <div className="mt-1 flex items-center gap-2.5 px-2.5 py-1.5">
