@@ -114,7 +114,7 @@ export function ProjectPage() {
           donde va la vista. Arriba se elige qué ver; abajo, la vista. La fila
           baja 1px (-mb-px) para que la pestaña activa tape el borde del lienzo */}
       <div className="sticky top-0 z-10 -mb-px bg-bg pl-2.5 pt-3 [@media(hover:none)]:pr-2.5">
-        <div className="flex h-10 items-end gap-1 overflow-x-auto touch-pan-x overflow-y-hidden overscroll-x-contain px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex h-10 items-end gap-1 overflow-x-auto touch-pan-x overflow-y-hidden overscroll-x-contain pr-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {/* Las pestañas se ordenan arrastrando (en el móvil, manteniendo
                 pulsada) o con «Mover…» en su menú */}
             <SortableList ids={tabIds} onReorder={reorderTabs} handle={false} horizontal>
@@ -140,8 +140,8 @@ export function ProjectPage() {
       </div>
 
       {/* Lienzo de la vista: su barra de opciones arriba (fija al hacer scroll) y la vista */}
-      <div className="mb-2.5 ml-2.5 flex flex-1 flex-col rounded-2xl [@media(hover:none)]:mr-2.5 border border-line bg-surface shadow-soft">
-        <div className="sticky top-[52px] z-[9] flex min-h-12 items-center gap-2 rounded-t-2xl border-b border-line bg-[color-mix(in_oklab,var(--surface)_92%,transparent)] px-3 backdrop-blur-md sm:px-5">
+      <div className="mb-2.5 ml-2.5 flex flex-1 flex-col rounded-2xl rounded-tl-none [@media(hover:none)]:mr-2.5 border border-line bg-surface shadow-soft">
+        <div className="sticky top-[52px] z-[9] flex min-h-12 items-center gap-2 rounded-tr-2xl border-b border-line bg-[color-mix(in_oklab,var(--surface)_92%,transparent)] px-3 backdrop-blur-md sm:px-5">
           <div className="min-w-0 flex-1">{view && view.kind !== 'report' && !notesTab && <Toolbar project={project} view={view} />}</div>
           {searching && (
               <input
