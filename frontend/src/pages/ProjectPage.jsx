@@ -107,10 +107,12 @@ export function ProjectPage() {
   const done = total.filter((c) => c.done).length
 
   return (
-    <div className="min-h-full">
+    <div className="min-h-full flex-1 bg-[color-mix(in_oklab,var(--ink)_3%,var(--bg))]">
       <ProjectHeader project={project} done={done} total={total.length} onSettings={() => nav(`/p/${id}/ajustes`)} />
 
-      <div className="sticky top-0 z-10 border-b border-line bg-[color-mix(in_oklab,var(--bg)_88%,transparent)] pb-2 backdrop-blur-md">
+      {/* La barra de pestañas sigue la franja de la cabecera (mismo tono) y la
+          cierra con una línea: arriba el proyecto, abajo su contenido */}
+      <div className="sticky top-0 z-10 border-b border-line pb-2 backdrop-blur-md" style={{ background: headTint(project, 9, 94, 'var(--surface)') }}>
         <div className="flex items-center gap-2 px-4 pt-1 sm:px-8">
           {/* La fila baja 1px sobre la línea divisoria (-mb-px) para que el
               subrayado de la pestaña activa la tape; el subrayado va DENTRO
@@ -118,7 +120,7 @@ export function ProjectPage() {
               no, ese píxel daba un mini scroll vertical. touch-pan-x: con el
               dedo, la fila solo se desliza de lado (no arrastra la página) */}
           <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto touch-pan-x overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div className="flex shrink-0 items-center gap-0.5 rounded-xl bg-[color-mix(in_oklab,var(--ink)_5%,transparent)] p-1">
+            <div className="flex shrink-0 items-center gap-0.5 rounded-xl bg-[color-mix(in_oklab,var(--ink)_7%,transparent)] p-1">
             {/* Las pestañas se ordenan arrastrando (en el móvil, manteniendo
                 pulsada) o con «Mover…» en su menú */}
             <SortableList ids={tabIds} onReorder={reorderTabs} handle={false} horizontal>
@@ -211,6 +213,10 @@ function AutoText({ defaultValue, onCommit, className, placeholder }) {
 // es casi negro: en oscuro se usa el acento, que ya está aclarado)
 const projectColor = (project) => (project.color === 'bosque' || project.color === 'grafito' ? 'var(--accent)' : colorHex(project.color))
 
+// Tono de la franja de cabecera: el color del proyecto mezclado con el fondo
+const headTint = (project, pct, alpha = 100, base = 'var(--bg)') =>
+  `color-mix(in oklab, color-mix(in oklab, ${projectColor(project)} ${pct}%, ${base}) ${alpha}%, transparent)`
+
 /* Emoji del proyecto en su cuadradito de color, como en el menú lateral */
 function ProjectIcon({ project }) {
   const c = colorHex(project.color)
@@ -228,7 +234,7 @@ function ProjectHeader({ project, done, total, onSettings }) {
   const updateProject = useStore((s) => s.updateProject)
   const pct = total ? Math.round((done / total) * 100) : 0
   return (
-    <div className="px-4 pb-3 pt-5 sm:px-8 sm:pb-4 lg:pt-10">
+    <div className="px-4 pb-3 pt-5 sm:px-8 sm:pb-4 lg:pt-10" style={{ background: `radial-gradient(120% 140% at 0% 0%, ${headTint(project, 26, 100, 'var(--surface)')} 0%, ${headTint(project, 9, 100, 'var(--surface)')} 70%)` }}>
       <div className="flex items-center gap-3">
         <ProjectIcon project={project} />
         <div className="min-w-0 flex-1">
@@ -236,7 +242,7 @@ function ProjectHeader({ project, done, total, onSettings }) {
             key={project.id + project.name}
             defaultValue={project.name}
             onCommit={(v) => v.trim() && v !== project.name && updateProject(project.id, { name: v.trim() })}
-            className="w-full text-[24px] font-semibold leading-tight tracking-[-0.025em] sm:text-[28px]"
+            className="w-full text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[30px]"
           />
           <AutoText
             key={project.id + 'd' + project.description}

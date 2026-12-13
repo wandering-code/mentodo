@@ -118,7 +118,7 @@ export function Shell() {
   const pageKey = loc.pathname
   const page = useMemo(
     () => (
-      <div key={pageKey} className="entra min-h-full" style={{ '--entra-desde': 'translateY(6px)', '--entra-dura': '260ms' }}>
+      <div key={pageKey} className="entra flex min-h-full flex-col" style={{ '--entra-desde': 'translateY(6px)', '--entra-dura': '260ms' }}>
         <Outlet context={{ openPalette: () => setPalette(true), newProject: () => setNewProject(true) }} />
       </div>
     ),
