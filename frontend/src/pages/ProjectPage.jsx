@@ -219,37 +219,38 @@ function ProjectHeader({ project, done, total, onSettings }) {
   const pct = total ? Math.round((done / total) * 100) : 0
   const c = projectColor(project)
   return (
-    <div>
-      {/* Portada: banda de color plano del proyecto */}
-      <div className="relative ml-2.5 mr-0 mt-2.5 h-16 rounded-xl sm:h-[92px]" style={{ background: `color-mix(in oklab, ${c} 24%, var(--surface))` }}>
-        <IconButton label="Ajustes del proyecto" onClick={onSettings} className="absolute right-2.5 top-2.5 bg-[color-mix(in_oklab,var(--surface)_70%,transparent)] backdrop-blur-sm">
-          <Settings2 size={17} />
-        </IconButton>
-      </div>
-      <div className="px-4 pb-3 sm:px-8 sm:pb-4">
-        {/* El icono, a caballo del borde de la portada */}
-        <div
-          className="relative -mt-8 grid size-16 place-items-center rounded-[18px] text-[32px] leading-none shadow-soft ring-4 ring-[var(--bg)] sm:-mt-10 sm:size-[76px] sm:text-[38px]"
-          style={{ background: `color-mix(in oklab, ${c} 14%, var(--surface))` }}
-        >
-          {project.icon}
+    // Portada: recuadro de color plano del proyecto con todo lo suyo dentro
+    <div className="pb-1 pl-2.5 pt-2.5">
+      <div className="relative rounded-2xl px-4 py-4 sm:px-6 sm:py-5" style={{ background: `color-mix(in oklab, ${c} 22%, var(--surface))` }}>
+        <div className="flex items-center gap-4">
+          <div
+            className="grid size-14 shrink-0 place-items-center rounded-2xl text-[28px] leading-none shadow-[0_1px_2px_rgb(0_0_0/0.06)] sm:size-16 sm:text-[32px]"
+            style={{ background: `color-mix(in oklab, ${c} 8%, var(--surface))` }}
+          >
+            {project.icon}
+          </div>
+          <div className="min-w-0 flex-1">
+            <AutoText
+              key={project.id + project.name}
+              defaultValue={project.name}
+              onCommit={(v) => v.trim() && v !== project.name && updateProject(project.id, { name: v.trim() })}
+              className="w-full text-[24px] font-semibold leading-tight tracking-[-0.03em] sm:text-[28px]"
+            />
+            <AutoText
+              key={project.id + 'd' + project.description}
+              defaultValue={project.description}
+              placeholder="Añade una descripción o el porqué del proyecto…"
+              onCommit={(v) => v !== project.description && updateProject(project.id, { description: v })}
+              className="mt-0.5 w-full text-[14.5px] text-muted placeholder:text-[color-mix(in_oklab,var(--ink)_45%,transparent)]"
+            />
+          </div>
+          <IconButton label="Ajustes del proyecto" onClick={onSettings} className="self-start bg-[color-mix(in_oklab,var(--surface)_60%,transparent)]">
+            <Settings2 size={17} />
+          </IconButton>
         </div>
-        <AutoText
-          key={project.id + project.name}
-          defaultValue={project.name}
-          onCommit={(v) => v.trim() && v !== project.name && updateProject(project.id, { name: v.trim() })}
-          className="mt-3 w-full text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[30px]"
-        />
-        <AutoText
-          key={project.id + 'd' + project.description}
-          defaultValue={project.description}
-          placeholder="Añade una descripción o el porqué del proyecto…"
-          onCommit={(v) => v !== project.description && updateProject(project.id, { description: v })}
-          className="mt-1 w-full text-[14.5px] text-muted placeholder:text-faint"
-        />
         {total > 0 && (
-          <div className="mt-4 flex items-center gap-3">
-            <div className="h-2 max-w-72 flex-1 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--ink)_8%,transparent)]">
+          <div className="mt-4 flex items-center gap-3 sm:pl-20">
+            <div className="h-2 max-w-72 flex-1 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--surface)_65%,transparent)]">
               <div
                 className="h-full origin-left rounded-full"
                 style={{ background: c, transform: `scaleX(${pct / 100})`, transition: 'transform .6s cubic-bezier(.32,.72,0,1)' }}
@@ -258,7 +259,7 @@ function ProjectHeader({ project, done, total, onSettings }) {
             <span className="text-[12.5px] tabular-nums text-muted">
               <span className="font-semibold text-ink">{pct}%</span> · {done} de {total} terminadas
             </span>
-            {project.archived && <span className="rounded-md bg-sunken px-2 py-0.5 text-[12px] text-muted">Aparcado</span>}
+            {project.archived && <span className="rounded-md bg-[color-mix(in_oklab,var(--surface)_65%,transparent)] px-2 py-0.5 text-[12px] text-muted">Aparcado</span>}
           </div>
         )}
       </div>
