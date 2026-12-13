@@ -5,7 +5,7 @@ import { Bell, CircleCheckBig, Inbox, Menu, PanelLeft, Plus, WifiOff } from 'luc
 import { useStore } from '../lib/store'
 import { useCardNav } from '../lib/nav'
 import { ARRIVE, css, LEAVE, useBackToClose } from '../lib/layers'
-import { Sidebar, SidebarRail, useNav } from './Sidebar'
+import { Sidebar, useNav } from './Sidebar'
 import { CommandPalette } from './CommandPalette'
 import { NewProjectModal } from './NewProject'
 import { NotificationsPanel } from './Notifications'
@@ -133,16 +133,9 @@ export function Shell() {
         className="relative hidden shrink-0 overflow-hidden lg:block"
         style={{ width: showSidebar ? 264 : 64, transition: 'width .3s cubic-bezier(.32,.72,0,1)' }}
       >
-        {/* Desplegado, el menú entero; plegado, solo los iconos (SidebarRail) */}
-        {showSidebar ? (
-          <div key="full" className="entra h-full w-[264px]" style={{ '--entra-dura': '200ms', '--entra-desde': 'translateX(0)' }}>
-            <Sidebar {...sidebarProps} reserveToggle />
-          </div>
-        ) : (
-          <div key="rail" className="entra h-full w-16" style={{ '--entra-dura': '200ms', '--entra-desde': 'translateX(0)' }}>
-            <SidebarRail onSearch={sidebarProps.onSearch} onNotifications={sidebarProps.onNotifications} />
-          </div>
-        )}
+        {/* Desplegado o plegado es el mismo menú: al plegar solo se recorta el
+            ancho y los iconos no se mueven (ver Sidebar) */}
+        <Sidebar {...sidebarProps} rail={!showSidebar} reserveToggle />
         {/* Plegar y desplegar: siempre en el mismo sitio, arriba a la izquierda,
             esté el menú entero o solo la barra de iconos */}
         <IconButton

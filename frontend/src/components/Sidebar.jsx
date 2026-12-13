@@ -22,47 +22,77 @@ export function useNav() {
   }, [cards, hidden, labels])
 }
 
+/* Menú lateral. Desplegado y plegado (barra de iconos, como en VS Code) son
+   el MISMO componente con la misma geometría: filas de 44 px y el icono en un
+   cuadradito de 28 px siempre en la misma x (centro a 32 px del borde, igual
+   que el botón de plegar del Shell). Al plegar solo se recorta el ancho: los
+   textos se desvanecen y cada icono se queda donde estaba, sin saltos.
+
+   En el móvil (cajón, `touch`) es el mismo menú, siempre desplegado. */
+
 /* Marca de la entrada activa: fondo del tono de acento y una barrita a la
    izquierda. Se desliza de una entrada a otra (layoutId) en escritorio. */
-function ActiveMark({ touch, rail }) {
+function ActiveMark({ touch }) {
   return (
-    <motion.span
-      layoutId={touch ? 'nav-active-t' : rail ? 'nav-active-r' : 'nav-active'}
-      transition={touch ? { duration: 0 } : spring}
-      className={cx('absolute inset-0 bg-accent-soft', rail ? 'rounded-xl' : 'rounded-lg')}
-    >
-      <span className={cx('absolute top-1/2 w-[3px] -translate-y-1/2 rounded-r-full bg-accent', rail ? '-left-2.5 h-5' : '-left-2 h-4')} />
+    <motion.span layoutId={touch ? 'nav-active-t' : 'nav-active'} transition={touch ? { duration: 0 } : spring} className="absolute inset-0 rounded-xl bg-accent-soft">
+      <span className="absolute -left-2.5 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-accent" />
     </motion.span>
   )
 }
 
-function NavItem({ to, section, children, count, onClick, end, touch }) {
+// Texto de una fila: se desvanece al plegar (el ancho ya lo recorta)
+function Label({ rail, className, children }) {
+  return <span className={cx('relative min-w-0 flex-1 truncate text-left transition-opacity duration-200', rail && 'opacity-0', className)}>{children}</span>
+}
+
+// Contador: a la derecha desplegado; plegado, globito en la esquina del icono
+function Count({ n, active, rail }) {
+  if (!(n > 0)) return null
+  return rail ? (
+    <span className="absolute left-[34px] top-1 grid h-4 min-w-4 place-items-center rounded-full border border-line bg-surface px-1 text-[10px] font-semibold tabular-nums text-muted">
+      {n > 99 ? '99+' : n}
+    </span>
+  ) : (
+    <span className={cx('relative shrink-0 pr-1 text-[12.5px] tabular-nums', active ? 'text-accent' : 'text-faint')}>{n}</span>
+  )
+}
+
+const ROW = 'group relative flex h-11 shrink-0 items-center gap-3 overflow-hidden rounded-xl pl-2 text-[15px] whitespace-nowrap transition-colors duration-150'
+// Hueco del icono: 28 px, empieza a 8 px del borde de la fila
+const SLOT = 'relative grid size-7 shrink-0 place-items-center'
+
+function NavRow({ to, end, label, count, onClick, touch, rail, icon, activeAlso, muted }) {
+  const loc = useLocation()
   return (
     <NavLink
       to={to}
       end={end}
       onClick={onClick}
-      className={({ isActive }) =>
-        cx(
-          'group relative flex items-center rounded-lg transition-colors duration-150',
-          touch ? 'h-11 gap-3 px-2.5 text-[15.5px]' : 'h-8 gap-2.5 px-2 text-[14px]',
-          isActive ? 'font-medium text-ink' : 'text-muted hover:bg-hover hover:text-ink',
-        )
-      }
+      draggable={false}
+      title={rail ? label : undefined}
+      className={({ isActive }) => {
+        const on = isActive || activeAlso?.(loc.pathname)
+        return cx(ROW, on ? 'font-medium text-ink' : cx(muted ? 'text-faint' : 'text-muted', 'hover:bg-hover hover:text-ink'))
+      }}
     >
-      {({ isActive }) => (
-        <>
-          {isActive && <ActiveMark touch={touch} />}
-          <SectionIcon section={section} size={touch ? 26 : 21} className="relative" />
-          <span className="relative flex-1 truncate">{children}</span>
-          {count > 0 && <span className={cx('relative text-[12px] tabular-nums', isActive ? 'text-accent' : 'text-faint')}>{count}</span>}
-        </>
-      )}
+      {({ isActive }) => {
+        const on = isActive || activeAlso?.(loc.pathname)
+        return (
+          <>
+            {on && <ActiveMark touch={touch} />}
+            <span className={SLOT}>{icon}</span>
+            <Label rail={rail}>{label}</Label>
+            <Count n={count} active={on} rail={rail} />
+          </>
+        )
+      }}
     </NavLink>
   )
 }
 
-export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, touch, reserveToggle }) {
+const Sep = () => <div className="mx-2.5 my-2 h-px shrink-0 bg-[color-mix(in_oklab,var(--line)_80%,transparent)]" />
+
+export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, touch, rail = false, reserveToggle }) {
   const user = useStore((s) => s.user)
   // Qué secciones salen y en qué orden: Ajustes → Menú lateral (lib/menu.js)
   const menu = useMenu()
@@ -72,7 +102,6 @@ export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, t
   const { inbox, todo } = useNav()
   const counts = { todo, bandeja: inbox }
   const [showArchived, setShowArchived] = useState(false)
-  const loc = useLocation()
   const nav = useNavigate()
 
   const projects = useMemo(
@@ -81,7 +110,6 @@ export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, t
   )
   const archived = useMemo(() => Object.values(projectsMap).filter((p) => p.archived), [projectsMap])
   const unread = notifications.filter((n) => !n.read).length
-  const shown = projects
 
   const reorder = (ids) =>
     ids.forEach((id, i) => {
@@ -89,120 +117,117 @@ export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, t
     })
 
   return (
-    <div className="flex h-full flex-col">
-      <div className={cx('flex items-center gap-2 px-3 pb-2', touch ? 'pt-5' : 'pt-4', reserveToggle && 'pl-[58px]')}>
-        <button onClick={() => nav('/')} className="flex items-center gap-2 rounded-lg px-1 py-0.5">
+    <div className={cx('flex h-full w-full flex-col pb-2.5', touch ? 'pt-3' : 'pt-[10px]')}>
+      {/* Logo; a su izquierda, en escritorio, el botón de plegar del Shell */}
+      <div className={cx('flex h-11 shrink-0 items-center', reserveToggle ? 'pl-[60px]' : 'pl-[18px]')}>
+        <button onClick={() => nav('/')} tabIndex={rail ? -1 : 0} className={cx('flex items-center gap-2 rounded-lg py-0.5 transition-opacity duration-200', rail && 'pointer-events-none opacity-0')}>
           <Logo size={22} />
           <Wordmark height={15} className="mt-0.5" />
         </button>
-        <div className="flex-1" />
-        {!touch && <IconButton label="Avisos" size="sm" onClick={onNotifications} className="relative">
-          <Bell size={16} />
-          {unread > 0 && <span className="absolute right-1 top-1 size-2 rounded-full bg-accent ring-2 ring-[var(--bg)]" />}
-        </IconButton>}
       </div>
 
-      <div className="px-2">
+      <div className="mt-1 flex shrink-0 flex-col gap-0.5 px-2.5">
         <button
           onClick={onSearch}
-          className={cx('mb-2 flex w-full items-center gap-2.5 rounded-lg border border-line bg-surface px-2.5 text-faint shadow-soft transition-colors hover:text-muted', touch ? 'h-11 text-[15px]' : 'h-8 text-[13.5px]')}
+          title={rail ? 'Buscar o capturar' : undefined}
+          className={cx(ROW, 'border border-line bg-surface pl-[7px] text-faint shadow-soft hover:text-muted')}
         >
-          <Search size={touch ? 17 : 15} />
-          <span className="flex-1 text-left">Buscar o capturar…</span>
-          {!touch && <Kbd>{IS_MAC ? '⌘K' : 'Ctrl K'}</Kbd>}
+          <span className={SLOT}>
+            <Search size={18} />
+          </span>
+          <Label rail={rail} className="text-left text-[14.5px]">Buscar o capturar…</Label>
+          {!touch && (
+            <span className={cx('relative pr-2 transition-opacity duration-200', rail && 'opacity-0')}>
+              <Kbd>{IS_MAC ? '⌘K' : 'Ctrl K'}</Kbd>
+            </span>
+          )}
         </button>
+        {!touch && (
+          <button onClick={onNotifications} title={rail ? 'Avisos' : undefined} className={cx(ROW, 'text-muted hover:bg-hover hover:text-ink')}>
+            <span className={SLOT}>
+              <Bell size={19} />
+              {unread > 0 && <span className="absolute right-0.5 top-0.5 size-2 rounded-full bg-accent ring-2 ring-[var(--chrome)]" />}
+            </span>
+            <Label rail={rail}>Avisos</Label>
+            <Count n={unread} rail={rail} />
+          </button>
+        )}
+      </div>
+
+      <Sep />
+      <div className="flex shrink-0 flex-col gap-0.5 px-2.5">
         {menu.filter((m) => !m.hidden).map((m) => (
-          <NavItem key={m.id} touch={touch} to={m.to} end={m.end} section={m.id} count={counts[m.id]} onClick={onNavigate}>
-            {m.label}
-          </NavItem>
+          <NavRow key={m.id} to={m.to} end={m.end} label={m.label} count={counts[m.id]} onClick={onNavigate} touch={touch} rail={rail} icon={<SectionIcon section={m.id} size={28} />} />
         ))}
       </div>
 
-      <div className="mt-5 flex items-center px-4 pb-1">
-        <span className="flex-1 text-[11.5px] font-medium uppercase tracking-wide text-faint">Proyectos</span>
-        <IconButton label="Nuevo proyecto" size="sm" onClick={onNewProject} className="-mr-1.5 size-6">
-          <Plus size={15} />
+      {/* Cabecera de proyectos: el «+» en el hueco del icono, como las filas */}
+      <div className="mt-3 flex h-8 shrink-0 items-center gap-3 px-2.5 pl-[18px]">
+        <IconButton label="Nuevo proyecto" size="sm" onClick={onNewProject} title={rail ? 'Nuevo proyecto' : undefined} style={{ width: 28, height: 28 }}>
+          <Plus size={16} />
         </IconButton>
+        <span className={cx('flex-1 whitespace-nowrap text-[11.5px] font-medium uppercase tracking-wide text-faint transition-opacity duration-200', rail && 'opacity-0')}>Proyectos</span>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-        <div className="flex flex-col">
-        <SortableList ids={shown.map((p) => p.id)} onReorder={reorder} handle={false}>
-          {() => shown.map((p) => (
-            <SortableRow key={p.id} id={p.id} handle={false} className="relative">
-              {() => (
-              <NavLink
-                to={`/p/${p.id}`}
-                onClick={onNavigate}
-                draggable={false}
-                className={({ isActive }) =>
-                  cx(
-                    'group relative flex items-center rounded-lg transition-colors duration-150',
-                    touch ? 'h-11 gap-3 px-2.5 text-[15.5px]' : 'h-8 gap-2.5 px-2 text-[14px]',
-                    isActive || loc.pathname.startsWith(`/p/${p.id}/`) ? 'font-medium text-ink' : 'text-muted hover:bg-hover hover:text-ink',
-                  )
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    {(isActive || loc.pathname.startsWith(`/p/${p.id}/`)) && (
-                      <ActiveMark touch={touch} />
-                    )}
-                    <span className={cx('relative grid shrink-0 place-items-center leading-none', touch ? 'size-[26px] text-[17px]' : 'size-[21px] text-[14px]')}>{p.icon}</span>
-                    <span className="relative flex-1 truncate">{p.name}</span>
-                  </>
-                )}
-              </NavLink>
-              )}
-            </SortableRow>
-          ))}
-        </SortableList>
+      <div className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2.5 [scrollbar-width:none]">
+        <div className="flex flex-col gap-0.5">
+          <SortableList ids={projects.map((p) => p.id)} onReorder={reorder} handle={false}>
+            {() =>
+              projects.map((p) => (
+                <SortableRow key={p.id} id={p.id} handle={false} className="relative">
+                  {() => (
+                    <NavRow
+                      to={`/p/${p.id}`}
+                      label={p.name}
+                      onClick={onNavigate}
+                      touch={touch}
+                      rail={rail}
+                      activeAlso={(path) => path.startsWith(`/p/${p.id}/`)}
+                      icon={<span className="text-[17px] leading-none">{p.icon}</span>}
+                    />
+                  )}
+                </SortableRow>
+              ))
+            }
+          </SortableList>
         </div>
-        {projects.length === 0 && (
-          <button onClick={onNewProject} className="flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-[14px] text-faint hover:bg-hover hover:text-muted">
-            <Plus size={15} /> Crea tu primer proyecto
+        {projects.length === 0 && !rail && (
+          <button onClick={onNewProject} className={cx(ROW, 'w-full text-faint hover:bg-hover hover:text-muted')}>
+            <span className={SLOT}>
+              <Plus size={16} />
+            </span>
+            Crea tu primer proyecto
           </button>
         )}
-        {archived.length > 0 && (
-          <div className="mt-3">
+        {archived.length > 0 && !rail && (
+          <div className="mt-2">
             <button
               onClick={() => setShowArchived((v) => !v)}
-              className="flex h-7 w-full items-center gap-2 rounded-lg px-2.5 text-[13px] text-faint hover:text-muted"
+              className="flex h-8 w-full items-center gap-2 whitespace-nowrap rounded-lg pl-3 text-[13px] text-faint hover:text-muted"
             >
               <ChevronRight size={14} style={{ transform: `rotate(${showArchived ? 90 : 0}deg)`, transition: 'transform .25s cubic-bezier(.32,.72,0,1)' }} />
               <Archive size={14} /> Aparcados ({archived.length})
             </button>
             <Collapse open={showArchived}>
-                  {archived.map((p) => (
-                    <NavLink
-                      key={p.id}
-                      to={`/p/${p.id}`}
-                      onClick={onNavigate}
-                      className="flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[14px] text-faint hover:bg-hover hover:text-muted"
-                    >
-                      <span className="w-4 text-center opacity-60 grayscale">{p.icon}</span>
-                      <span className="truncate">{p.name}</span>
-                    </NavLink>
-                  ))}
+              {archived.map((p) => (
+                <NavRow key={p.id} to={`/p/${p.id}`} label={p.name} onClick={onNavigate} touch={touch} muted icon={<span className="text-[17px] leading-none opacity-60 grayscale">{p.icon}</span>} />
+              ))}
             </Collapse>
           </div>
         )}
       </div>
 
-      <div className="border-t border-[color-mix(in_oklab,var(--line)_70%,transparent)] px-2 py-2">
-        {user?.is_admin && (
-          <NavItem touch={touch} to="/admin" section="admin" onClick={onNavigate}>
-            Administración
-          </NavItem>
-        )}
-        <NavItem touch={touch} to="/ajustes" section="ajustes" onClick={onNavigate}>
-          Ajustes
-        </NavItem>
-        <div className="mt-1 flex items-center gap-2.5 px-2.5 py-1.5">
-          <Avatar user={user} />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[13.5px] font-medium">{user?.display_name}</div>
-            <div className="truncate text-[12px] text-faint">@{user?.username}</div>
-          </div>
+      <Sep />
+      <div className="flex shrink-0 flex-col gap-0.5 px-2.5">
+        {user?.is_admin && <NavRow to="/admin" label="Administración" onClick={onNavigate} touch={touch} rail={rail} icon={<SectionIcon section="admin" size={28} />} />}
+        <NavRow to="/ajustes" label="Ajustes" onClick={onNavigate} touch={touch} rail={rail} icon={<SectionIcon section="ajustes" size={28} />} />
+        <div className={cx(ROW, 'cursor-default')} title={rail ? user?.display_name : undefined}>
+          <span className={SLOT}>
+            <Avatar user={user} size={28} />
+          </span>
+          <span className={cx('min-w-0 flex-1 leading-tight transition-opacity duration-200', rail && 'opacity-0')}>
+            <span className="block truncate text-[13.5px] font-medium text-ink">{user?.display_name}</span>
+            <span className="block truncate text-[12px] text-faint">@{user?.username}</span>
+          </span>
         </div>
       </div>
     </div>
@@ -218,92 +243,5 @@ export function Avatar({ user, size = 26 }) {
     >
       {initial}
     </span>
-  )
-}
-
-/* Menú plegado en escritorio (como la barra de actividad de VS Code): solo
-   los iconos, algo más grandes, con el nombre al pasar el ratón. Las mismas
-   secciones y en el mismo orden que el menú desplegado. */
-function RailLink({ to, end, label, count, onClick, children, activeAlso }) {
-  const loc = useLocation()
-  return (
-    <NavLink
-      to={to}
-      end={end}
-      onClick={onClick}
-      title={label}
-      aria-label={label}
-      draggable={false}
-      className={({ isActive }) =>
-        cx('relative grid size-11 shrink-0 place-items-center rounded-xl transition-colors duration-150', !(isActive || activeAlso?.(loc.pathname)) && 'hover:bg-hover')
-      }
-    >
-      {({ isActive }) => (
-        <>
-          {(isActive || activeAlso?.(loc.pathname)) && <ActiveMark rail />}
-          <span className="relative">{children}</span>
-          {count > 0 && (
-            <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full border border-line bg-surface px-1 text-[10px] font-semibold tabular-nums text-muted">
-              {count > 99 ? '99+' : count}
-            </span>
-          )}
-        </>
-      )}
-    </NavLink>
-  )
-}
-
-export function SidebarRail({ onSearch, onNotifications }) {
-  const user = useStore((s) => s.user)
-  const menu = useMenu()
-  const projectsMap = useStore((s) => s.projects)
-  const unread = useStore((s) => s.notifications.filter((n) => !n.read).length)
-  const { inbox, todo } = useNav()
-  const counts = { todo, bandeja: inbox }
-  const projects = useMemo(() => Object.values(projectsMap).filter((p) => !p.archived).sort((a, b) => a.position - b.position), [projectsMap])
-  const sep = <div className="mx-auto my-2 h-px w-7 shrink-0 bg-[color-mix(in_oklab,var(--line)_80%,transparent)]" />
-
-  return (
-    <div className="flex h-full flex-col items-center pb-3 pt-[10px]">
-      {/* Hueco del botón de plegar/desplegar (lo pone el Shell, fijo) */}
-      <div className="size-11 shrink-0" />
-      <IconButton label={`Buscar o capturar (${IS_MAC ? '⌘K' : 'Ctrl K'})`} onClick={onSearch} className="mt-1 rounded-xl" style={{ width: 44, height: 44 }}>
-        <Search size={19} />
-      </IconButton>
-      <IconButton label="Avisos" onClick={onNotifications} className="relative rounded-xl" style={{ width: 44, height: 44 }}>
-        <Bell size={19} />
-        {unread > 0 && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-accent ring-2 ring-[var(--chrome)]" />}
-      </IconButton>
-      {sep}
-      <div className="flex shrink-0 flex-col items-center gap-0.5">
-        {menu.filter((m) => !m.hidden).map((m) => (
-          <RailLink key={m.id} to={m.to} end={m.end} label={m.label} count={counts[m.id]}>
-            <SectionIcon section={m.id} size={28} />
-          </RailLink>
-        ))}
-      </div>
-      {sep}
-      <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto [scrollbar-width:none]">
-        {projects.map((p) => (
-          <RailLink key={p.id} to={`/p/${p.id}`} label={p.name} activeAlso={(path) => path.startsWith(`/p/${p.id}/`)}>
-            <span className="text-[19px] leading-none">{p.icon}</span>
-          </RailLink>
-        ))}
-      </div>
-      {sep}
-      <div className="flex shrink-0 flex-col items-center gap-0.5">
-        {user?.is_admin && (
-          <RailLink to="/admin" label="Administración">
-            <SectionIcon section="admin" size={28} />
-          </RailLink>
-        )}
-        <RailLink to="/ajustes" label="Ajustes">
-          <SectionIcon section="ajustes" size={28} />
-        </RailLink>
-        <span title={user?.display_name} className="mt-1">
-          <Avatar user={user} size={30} />
-        </span>
-      </div>
-    </div>
   )
 }
