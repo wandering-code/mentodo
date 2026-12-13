@@ -54,7 +54,14 @@ function Count({ n, active, rail }) {
       {n > 99 ? '99+' : n}
     </span>
   ) : (
-    <span className={cx('relative shrink-0 pr-1 text-[12.5px] tabular-nums', active ? 'text-accent' : 'text-faint')}>{n}</span>
+    <span
+      className={cx(
+        'relative mr-2 grid h-[22px] min-w-[26px] shrink-0 place-items-center rounded-full px-2 text-[12px] font-semibold tabular-nums transition-colors',
+        active ? 'bg-accent text-accent-ink shadow-sm' : 'bg-[color-mix(in_oklab,var(--ink)_7%,transparent)] text-muted',
+      )}
+    >
+      {n > 99 ? '99+' : n}
+    </span>
   )
 }
 
