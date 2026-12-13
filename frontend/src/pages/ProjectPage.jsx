@@ -107,12 +107,12 @@ export function ProjectPage() {
   const done = total.filter((c) => c.done).length
 
   return (
-    <div className="min-h-full flex-1 bg-[color-mix(in_oklab,var(--ink)_3%,var(--bg))]">
+    <div className="min-h-full flex-1">
       <ProjectHeader project={project} done={done} total={total.length} onSettings={() => nav(`/p/${id}/ajustes`)} />
 
       {/* La barra de pestañas sigue la franja de la cabecera (mismo tono) y la
           cierra con una línea: arriba el proyecto, abajo su contenido */}
-      <div className="sticky top-0 z-10 border-b border-line pb-2 backdrop-blur-md" style={{ background: headTint(project, 9, 94, 'var(--surface)') }}>
+      <div className="sticky top-0 z-10 border-b border-line bg-[color-mix(in_oklab,var(--bg)_88%,transparent)] pb-2 backdrop-blur-md">
         <div className="flex items-center gap-2 px-4 pt-1 sm:px-8">
           {/* La fila baja 1px sobre la línea divisoria (-mb-px) para que el
               subrayado de la pestaña activa la tape; el subrayado va DENTRO
@@ -213,63 +213,55 @@ function AutoText({ defaultValue, onCommit, className, placeholder }) {
 // es casi negro: en oscuro se usa el acento, que ya está aclarado)
 const projectColor = (project) => (project.color === 'bosque' || project.color === 'grafito' ? 'var(--accent)' : colorHex(project.color))
 
-// Tono de la franja de cabecera: el color del proyecto mezclado con el fondo
-const headTint = (project, pct, alpha = 100, base = 'var(--bg)') =>
-  `color-mix(in oklab, color-mix(in oklab, ${projectColor(project)} ${pct}%, ${base}) ${alpha}%, transparent)`
-
-/* Emoji del proyecto en su cuadradito de color, como en el menú lateral */
-function ProjectIcon({ project }) {
-  const c = colorHex(project.color)
-  return (
-    <div
-      className="grid size-[50px] shrink-0 place-items-center rounded-[14px] text-[26px] leading-none"
-      style={{ background: `color-mix(in oklab, ${c} 16%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${c} 14%, transparent)` }}
-    >
-      {project.icon}
-    </div>
-  )
-}
 
 function ProjectHeader({ project, done, total, onSettings }) {
   const updateProject = useStore((s) => s.updateProject)
   const pct = total ? Math.round((done / total) * 100) : 0
+  const c = projectColor(project)
   return (
-    <div className="px-4 pb-3 pt-5 sm:px-8 sm:pb-4 lg:pt-10" style={{ background: `radial-gradient(120% 140% at 0% 0%, ${headTint(project, 26, 100, 'var(--surface)')} 0%, ${headTint(project, 9, 100, 'var(--surface)')} 70%)` }}>
-      <div className="flex items-center gap-3">
-        <ProjectIcon project={project} />
-        <div className="min-w-0 flex-1">
-          <AutoText
-            key={project.id + project.name}
-            defaultValue={project.name}
-            onCommit={(v) => v.trim() && v !== project.name && updateProject(project.id, { name: v.trim() })}
-            className="w-full text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[30px]"
-          />
-          <AutoText
-            key={project.id + 'd' + project.description}
-            defaultValue={project.description}
-            placeholder="Añade una descripción o el porqué del proyecto…"
-            onCommit={(v) => v !== project.description && updateProject(project.id, { description: v })}
-            className="mt-1 w-full text-[14.5px] text-muted placeholder:text-faint"
-          />
-        </div>
-        <IconButton label="Ajustes del proyecto" onClick={onSettings}>
+    <div>
+      {/* Portada: banda de color plano del proyecto */}
+      <div className="relative h-16 sm:h-[92px]" style={{ background: `color-mix(in oklab, ${c} 24%, var(--surface))` }}>
+        <IconButton label="Ajustes del proyecto" onClick={onSettings} className="absolute right-3 top-3 bg-[color-mix(in_oklab,var(--surface)_70%,transparent)] backdrop-blur-sm sm:right-6">
           <Settings2 size={17} />
         </IconButton>
       </div>
-      {total > 0 && (
-        <div className="mt-4 flex items-center gap-3 sm:pl-[62px]">
-          <div className="h-2 max-w-72 flex-1 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--ink)_8%,transparent)]">
-            <div
-              className="h-full origin-left rounded-full"
-              style={{ background: projectColor(project), transform: `scaleX(${pct / 100})`, transition: 'transform .6s cubic-bezier(.32,.72,0,1)' }}
-            />
-          </div>
-          <span className="text-[12.5px] tabular-nums text-muted">
-            <span className="font-semibold text-ink">{pct}%</span> · {done} de {total} terminadas
-          </span>
-          {project.archived && <span className="rounded-md bg-sunken px-2 py-0.5 text-[12px] text-muted">Aparcado</span>}
+      <div className="px-4 pb-3 sm:px-8 sm:pb-4">
+        {/* El icono, a caballo del borde de la portada */}
+        <div
+          className="relative -mt-8 grid size-16 place-items-center rounded-[18px] text-[32px] leading-none shadow-soft ring-4 ring-[var(--bg)] sm:-mt-10 sm:size-[76px] sm:text-[38px]"
+          style={{ background: `color-mix(in oklab, ${c} 14%, var(--surface))` }}
+        >
+          {project.icon}
         </div>
-      )}
+        <AutoText
+          key={project.id + project.name}
+          defaultValue={project.name}
+          onCommit={(v) => v.trim() && v !== project.name && updateProject(project.id, { name: v.trim() })}
+          className="mt-3 w-full text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[30px]"
+        />
+        <AutoText
+          key={project.id + 'd' + project.description}
+          defaultValue={project.description}
+          placeholder="Añade una descripción o el porqué del proyecto…"
+          onCommit={(v) => v !== project.description && updateProject(project.id, { description: v })}
+          className="mt-1 w-full text-[14.5px] text-muted placeholder:text-faint"
+        />
+        {total > 0 && (
+          <div className="mt-4 flex items-center gap-3">
+            <div className="h-2 max-w-72 flex-1 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--ink)_8%,transparent)]">
+              <div
+                className="h-full origin-left rounded-full"
+                style={{ background: c, transform: `scaleX(${pct / 100})`, transition: 'transform .6s cubic-bezier(.32,.72,0,1)' }}
+              />
+            </div>
+            <span className="text-[12.5px] tabular-nums text-muted">
+              <span className="font-semibold text-ink">{pct}%</span> · {done} de {total} terminadas
+            </span>
+            {project.archived && <span className="rounded-md bg-sunken px-2 py-0.5 text-[12px] text-muted">Aparcado</span>}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
