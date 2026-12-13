@@ -110,17 +110,11 @@ export function ProjectPage() {
     <div className="flex min-h-full flex-1 flex-col">
       <ProjectHeader project={project} done={done} total={total.length} onSettings={() => nav(`/p/${id}/ajustes`)} />
 
-      {/* La barra de pestañas sigue la franja de la cabecera (mismo tono) y la
-          cierra con una línea: arriba el proyecto, abajo su contenido */}
-      <div className="sticky top-0 z-10 border-b border-line bg-[color-mix(in_oklab,var(--bg)_88%,transparent)] pb-2 backdrop-blur-md">
-        <div className="flex items-center gap-2 px-4 pt-1 sm:px-8">
-          {/* La fila baja 1px sobre la línea divisoria (-mb-px) para que el
-              subrayado de la pestaña activa la tape; el subrayado va DENTRO
-              de la fila (bottom-0) y el scroll vertical queda prohibido: si
-              no, ese píxel daba un mini scroll vertical. touch-pan-x: con el
-              dedo, la fila solo se desliza de lado (no arrastra la página) */}
-          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto touch-pan-x overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div className="flex shrink-0 items-center gap-0.5 rounded-xl bg-[color-mix(in_oklab,var(--ink)_7%,transparent)] p-1">
+      {/* Pestañas tipo carpeta: la activa se funde con el lienzo de debajo,
+          donde va la vista. Arriba se elige qué ver; abajo, la vista. La fila
+          baja 1px (-mb-px) para que la pestaña activa tape el borde del lienzo */}
+      <div className="sticky top-0 z-10 -mb-px bg-bg pl-2.5 pt-3 [@media(hover:none)]:pr-2.5">
+        <div className="flex h-10 items-end gap-1 overflow-x-auto touch-pan-x overflow-y-hidden overscroll-x-contain px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {/* Las pestañas se ordenan arrastrando (en el móvil, manteniendo
                 pulsada) o con «Mover…» en su menú */}
             <SortableList ids={tabIds} onReorder={reorderTabs} handle={false} horizontal>
@@ -139,9 +133,16 @@ export function ProjectPage() {
                 ))
               }
             </SortableList>
+            <div className="self-center">
+              <NewViewButton project={project} onCreated={selectView} />
             </div>
-            <NewViewButton project={project} onCreated={selectView} />
-          </div>
+        </div>
+      </div>
+
+      {/* Lienzo de la vista: su barra de opciones arriba (fija al hacer scroll) y la vista */}
+      <div className="mb-2.5 ml-2.5 flex flex-1 flex-col rounded-2xl [@media(hover:none)]:mr-2.5 border border-line bg-surface shadow-soft">
+        <div className="sticky top-[52px] z-[9] flex min-h-12 items-center gap-2 rounded-t-2xl border-b border-line bg-[color-mix(in_oklab,var(--surface)_92%,transparent)] px-3 backdrop-blur-md sm:px-5">
+          <div className="min-w-0 flex-1">{view && view.kind !== 'report' && !notesTab && <Toolbar project={project} view={view} />}</div>
           {searching && (
               <input
                 style={{ '--entra-desde': 'translateX(8px)', '--entra-dura': '200ms' }}
@@ -160,8 +161,6 @@ export function ProjectPage() {
             </IconButton>
           )}
         </div>
-        {view && view.kind !== 'report' && <Toolbar project={project} view={view} />}
-      </div>
 
       <div key={notesTab ? 'notes' : view?.id} className="entra flex flex-1 flex-col pt-3" style={{ '--entra-desde': 'translateY(6px)', '--entra-dura': '240ms' }}>
           {notesTab && (
@@ -174,6 +173,7 @@ export function ProjectPage() {
           {view?.kind === 'list' && <ListView project={project} view={view} cards={cards} onOpen={openCard} />}
           {view?.kind === 'calendar' && <CalendarView project={project} view={view} cards={cards} onOpen={openCard} />}
           {view?.kind === 'report' && <ReportView project={project} view={view} onOpen={openCard} />}
+      </div>
       </div>
     </div>
   )
@@ -220,7 +220,7 @@ function ProjectHeader({ project, done, total, onSettings }) {
   const c = projectColor(project)
   return (
     // Portada: recuadro de color plano del proyecto con todo lo suyo dentro
-    <div className="pb-1 pl-2.5 pt-2.5">
+    <div className="pb-1 pl-2.5 pt-2.5 [@media(hover:none)]:pr-2.5">
       <div className="relative rounded-2xl px-4 py-4 sm:px-6 sm:py-5" style={{ background: `color-mix(in oklab, ${c} 22%, var(--surface))` }}>
         <div className="flex items-center gap-4">
           <div
@@ -275,14 +275,14 @@ function ViewTab({ view, active, onSelect, canDelete, move }) {
     <div className="relative">
       <button
         onClick={(e) => (active ? menu.toggle(e) : onSelect())}
-        className={cx('relative isolate flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13.5px] transition-colors', active ? 'font-medium text-ink' : 'text-muted hover:text-ink')}
+        className={cx('relative isolate flex h-10 items-center gap-1.5 whitespace-nowrap rounded-t-xl px-3.5 text-[13.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent', active ? 'font-semibold text-ink' : 'text-muted hover:bg-hover hover:text-ink')}
       >
         <Icon size={15} />
         {view.name}
         {active && (
           <>
-            {/* Pastilla de la pestaña activa (se desliza de una a otra) */}
-            <motion.span layoutId="view-bg" transition={spring} className="absolute inset-0 -z-10 rounded-lg bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_1px_var(--line)]" />
+            {/* Carpeta de la pestaña activa (se desliza de una a otra) */}
+            <motion.span layoutId="view-bg" transition={spring} className="absolute inset-0 -z-10 rounded-t-xl border border-b-0 border-line bg-surface" />
           </>
         )}
       </button>
@@ -321,15 +321,15 @@ function NotesTab({ active, count, onSelect, move }) {
     <>
       <button
         onClick={(e) => (active ? menu.toggle(e) : onSelect())}
-        className={cx('relative isolate flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13.5px] transition-colors', active ? 'font-medium text-ink' : 'text-muted hover:text-ink')}
+        className={cx('relative isolate flex h-10 items-center gap-1.5 whitespace-nowrap rounded-t-xl px-3.5 text-[13.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent', active ? 'font-semibold text-ink' : 'text-muted hover:bg-hover hover:text-ink')}
       >
         <NotebookText size={15} />
         Apuntes
         {count > 0 && <span className="text-[12px] tabular-nums text-faint">{count}</span>}
         {active && (
           <>
-            {/* Pastilla de la pestaña activa (se desliza de una a otra) */}
-            <motion.span layoutId="view-bg" transition={spring} className="absolute inset-0 -z-10 rounded-lg bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_1px_var(--line)]" />
+            {/* Carpeta de la pestaña activa (se desliza de una a otra) */}
+            <motion.span layoutId="view-bg" transition={spring} className="absolute inset-0 -z-10 rounded-t-xl border border-b-0 border-line bg-surface" />
           </>
         )}
       </button>
@@ -423,7 +423,7 @@ function Toolbar({ project, view }) {
 
   return (
     // Las pestañas eligen qué ver; esta bandeja, cómo verlo
-    <div className="px-4 pt-2 sm:px-8">
+    <div>
     <div className="-ml-1 inline-flex max-w-full items-center gap-0.5 overflow-x-auto touch-pan-x overflow-y-hidden overscroll-x-contain [scrollbar-width:none]">
       {(view.kind === 'board' || view.kind === 'list') && (
         <button onClick={group.toggle} className={pill(false)}>
