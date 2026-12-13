@@ -140,7 +140,7 @@ export function ProjectPage() {
       </div>
 
       {/* Lienzo de la vista: su barra de opciones arriba (fija al hacer scroll) y la vista */}
-      <div className="mb-2.5 ml-2.5 flex flex-1 flex-col rounded-2xl rounded-tl-none [@media(hover:none)]:mr-2.5 border border-line bg-surface shadow-soft">
+      <div className="mb-2.5 ml-2.5 flex flex-1 flex-col rounded-2xl rounded-tl-none [@media(hover:none)]:mr-2.5 border border-[color-mix(in_oklab,var(--ink)_14%,transparent)] bg-surface shadow-soft">
         <div className="sticky top-[52px] z-[9] flex min-h-12 items-center gap-2 rounded-tr-2xl border-b border-line bg-[color-mix(in_oklab,var(--surface)_92%,transparent)] px-3 backdrop-blur-md sm:px-5">
           <div className="min-w-0 flex-1">{view && view.kind !== 'report' && !notesTab && <Toolbar project={project} view={view} />}</div>
           {searching && (
@@ -282,7 +282,7 @@ function ViewTab({ view, active, onSelect, canDelete, move }) {
         {active && (
           <>
             {/* Carpeta de la pestaña activa (se desliza de una a otra) */}
-            <motion.span layoutId="view-bg" transition={spring} className="absolute inset-0 -z-10 rounded-t-xl border border-b-0 border-line bg-surface" />
+            <motion.span layoutId="view-bg" transition={spring} className="absolute inset-0 -z-10 rounded-t-xl border border-b-0 border-[color-mix(in_oklab,var(--ink)_14%,transparent)] bg-surface" />
           </>
         )}
       </button>
@@ -329,7 +329,7 @@ function NotesTab({ active, count, onSelect, move }) {
         {active && (
           <>
             {/* Carpeta de la pestaña activa (se desliza de una a otra) */}
-            <motion.span layoutId="view-bg" transition={spring} className="absolute inset-0 -z-10 rounded-t-xl border border-b-0 border-line bg-surface" />
+            <motion.span layoutId="view-bg" transition={spring} className="absolute inset-0 -z-10 rounded-t-xl border border-b-0 border-[color-mix(in_oklab,var(--ink)_14%,transparent)] bg-surface" />
           </>
         )}
       </button>
