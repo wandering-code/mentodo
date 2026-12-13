@@ -234,14 +234,14 @@ function ProjectHeader({ project, done, total, onSettings }) {
               key={project.id + project.name}
               defaultValue={project.name}
               onCommit={(v) => v.trim() && v !== project.name && updateProject(project.id, { name: v.trim() })}
-              className="w-full text-[24px] font-semibold leading-tight tracking-[-0.03em] sm:text-[28px]"
+              className="w-full text-[24px] font-semibold leading-[32px] tracking-[-0.03em] sm:text-[28px] sm:leading-[36px]"
             />
             <AutoText
               key={project.id + 'd' + project.description}
               defaultValue={project.description}
               placeholder="Añade una descripción o el porqué del proyecto…"
               onCommit={(v) => v !== project.description && updateProject(project.id, { description: v })}
-              className="mt-0.5 w-full text-[14.5px] text-muted placeholder:text-[color-mix(in_oklab,var(--ink)_45%,transparent)]"
+              className="mt-0.5 w-full text-[14.5px] leading-[22px] text-muted placeholder:text-[color-mix(in_oklab,var(--ink)_45%,transparent)]"
             />
           </div>
           <IconButton label="Ajustes del proyecto" onClick={onSettings} className="self-start bg-[color-mix(in_oklab,var(--surface)_60%,transparent)]">
@@ -256,7 +256,7 @@ function ProjectHeader({ project, done, total, onSettings }) {
                 style={{ background: c, transform: `scaleX(${pct / 100})`, transition: 'transform .6s cubic-bezier(.32,.72,0,1)' }}
               />
             </div>
-            <span className="text-[12.5px] tabular-nums text-muted">
+            <span className="text-[12.5px] leading-5 tabular-nums text-muted">
               <span className="font-semibold text-ink">{pct}%</span> · {done} de {total} terminadas
             </span>
             {project.archived && <span className="rounded-md bg-[color-mix(in_oklab,var(--surface)_65%,transparent)] px-2 py-0.5 text-[12px] text-muted">Aparcado</span>}
