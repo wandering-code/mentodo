@@ -42,9 +42,21 @@ export function Properties({ card, project, onMove }) {
   )
 }
 
+/* Valor vacío: un «—» discreto; al pasar por la fila (o en táctil) «+ Añadir» */
+export function Empty() {
+  return (
+    <span className="text-faint">
+      <span className="opacity-60 group-hover/row:hidden [@media(hover:none)]:hidden">—</span>
+      <span className="hidden items-center gap-1 group-hover/row:inline-flex [@media(hover:none)]:inline-flex">
+        <Plus size={13} /> Añadir
+      </span>
+    </span>
+  )
+}
+
 export function Row({ icon: Icon, label, children, onLabel }) {
   return (
-    <div className="flex min-h-9 items-center gap-2">
+    <div className="group/row flex min-h-9 items-center gap-2 rounded-lg transition-colors hover:bg-[color-mix(in_oklab,var(--ink)_2.5%,transparent)]">
       <button
         onClick={onLabel}
         disabled={!onLabel}
@@ -360,7 +372,7 @@ function RepeatValue({ card, compact }) {
         onClick={pop.toggle}
         className={cx('h-8 min-w-0 truncate rounded-lg px-2 text-left transition-colors hover:bg-hover', r ? 'text-ink' : 'text-faint', compact && 'w-full text-[13px]')}
       >
-        {text || (compact ? <span className="text-faint opacity-60">—</span> : 'No se repite')}
+        {text || (compact ? <span className="text-faint opacity-60">—</span> : <Empty />)}
       </button>
       <Popover open={pop.open} anchor={pop.anchor} onClose={pop.close} width={290}>
         <MenuItem active={!r} onClick={() => (set(null), pop.close())}>
@@ -455,7 +467,7 @@ function GroupValue({ group, card, compact }) {
   return (
     <>
       <button onClick={pop.toggle} className="flex min-h-8 w-full flex-wrap items-center gap-1 rounded-lg px-2 py-1 text-left transition-colors hover:bg-hover">
-        {mine.length ? mine.map((l) => <LabelChip key={l.id} label={l} size={compact ? 'sm' : 'md'} />) : compact ? <span className="text-faint opacity-60">—</span> : <span className="text-faint">Vacío</span>}
+        {mine.length ? mine.map((l) => <LabelChip key={l.id} label={l} size={compact ? 'sm' : 'md'} />) : compact ? <span className="text-faint opacity-60">—</span> : <Empty />}
       </button>
       <Popover open={pop.open} anchor={pop.anchor} onClose={pop.close} width={250}>
         <LabelPicker
@@ -471,7 +483,7 @@ function GroupValue({ group, card, compact }) {
   )
 }
 
-function DateButton({ at, allDay, onChange, onClear, empty = 'Sin fecha', compact, overdue }) {
+function DateButton({ at, allDay, onChange, onClear, empty = <Empty />, compact, overdue }) {
   const pop = usePopover()
   return (
     <>
@@ -530,7 +542,7 @@ function ReminderValue({ card, compact }) {
         }}
         className={cx('h-8 whitespace-nowrap rounded-lg px-2 transition-colors hover:bg-hover', card.remind_at ? 'text-ink' : 'text-faint', compact && 'min-w-full text-left text-[13px]')}
       >
-        {card.remind_at ? humanDate(card.remind_at, false) : compact ? <span className="text-faint opacity-60">—</span> : 'Sin recordatorio'}
+        {card.remind_at ? humanDate(card.remind_at, false) : compact ? <span className="text-faint opacity-60">—</span> : <Empty />}
       </button>
       {card.remind_at && (
         <IconButton size="sm" label="Quitar recordatorio" onClick={() => updateCard(card.id, { remind_at: null })}>
@@ -572,17 +584,19 @@ function EstimateValue({ card, compact }) {
     )
   }
   return (
-    <div className="flex flex-wrap gap-1 px-1">
+    // Control segmentado: un carril con las opciones y la elegida en relieve
+    <div className="ml-1 inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg [scrollbar-width:none] bg-[color-mix(in_oklab,var(--ink)_5%,transparent)] p-0.5">
       {ESTIMATES.map((m) => (
         <button
           key={m}
           onClick={() => updateCard(card.id, { estimate_minutes: card.estimate_minutes === m ? null : m })}
           className={cx(
-            'h-7 rounded-md px-2 text-[12.5px] transition-colors',
-            card.estimate_minutes === m ? 'bg-accent-soft font-medium text-accent' : 'text-faint hover:bg-hover hover:text-muted',
+            'h-7 shrink-0 whitespace-nowrap rounded-md px-1.5 text-[12.5px] tabular-nums transition-[background-color,color,box-shadow] sm:px-2.5',
+            card.estimate_minutes === m ? 'bg-surface font-semibold text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_1px_var(--line)]' : 'text-muted hover:text-ink',
           )}
         >
-          {estLabel(m)}
+          <span className="max-sm:hidden">{estLabel(m)}</span>
+          <span className="sm:hidden">{m < 60 ? `${m}m` : `${m / 60}h`}</span>
         </button>
       ))}
     </div>
@@ -638,7 +652,7 @@ function FieldValue({ field, card, compact }) {
         type="number"
         inputMode="decimal"
         defaultValue={value ?? ''}
-        placeholder={compact ? '—' : 'Vacío'}
+        placeholder={compact ? '—' : 'Añadir…'}
         onBlur={(e) => {
           const v = e.target.value === '' ? null : Number(e.target.value)
           if (v !== (value ?? null)) set(v)
@@ -654,7 +668,7 @@ function FieldValue({ field, card, compact }) {
         key={`${card.id}:${value ?? ''}`}
         type={field.kind === 'url' ? 'url' : 'text'}
         defaultValue={value ?? ''}
-        placeholder={compact ? '—' : field.kind === 'url' ? 'https://…' : 'Vacío'}
+        placeholder={compact ? '—' : field.kind === 'url' ? 'https://…' : 'Añadir…'}
         onBlur={(e) => e.target.value !== (value ?? '') && set(e.target.value || null)}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         className={cx(input, field.kind === 'url' && value && 'text-accent')}

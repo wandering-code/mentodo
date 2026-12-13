@@ -12,7 +12,10 @@ import { Relations } from './Relations'
 import { Attachments, useUploader } from './Attachments'
 import { CardHours } from './CardHours'
 import { hoursOn } from '../lib/hours'
-import { Checkbox, cx, Divider, IconButton, MenuItem, Popover, Scrim, useDragToClose, useIsMobile, usePopover } from './ui'
+import { Checkbox, cx, Divider, IconButton, LabelChip, MenuItem, Popover, Scrim, useDragToClose, useIsMobile, usePopover } from './ui'
+import { DueBadge, usePriorityTone } from './CardTile'
+import { colorHex } from '../lib/palette'
+import { readDate, useDeadlineKey } from '../lib/deadline'
 import { ARRIVE, css, LEAVE, useLatest, usePresence } from '../lib/layers'
 
 // El editor (TipTap) es lo más pesado de la app: se descarga al abrir la
@@ -120,6 +123,7 @@ function CardBody({ card, onClose, mobile, wide, onToggleWide, dragHandlers }) {
   }
   const project = card.project_id ? s.projects[card.project_id] : null
   const [title, setTitle] = useState(card.title)
+  const tone = usePriorityTone(card)
   const titleRef = useRef(null)
   const more = usePopover()
   const move = usePopover()
@@ -129,11 +133,17 @@ function CardBody({ card, onClose, mobile, wide, onToggleWide, dragHandlers }) {
   }, [card.title])
 
   useEffect(() => {
-    const el = titleRef.current
-    if (el) {
-      el.style.height = 'auto'
-      el.style.height = el.scrollHeight + 'px'
+    const fit = () => {
+      const el = titleRef.current
+      if (el) {
+        el.style.height = 'auto'
+        el.style.height = el.scrollHeight + 'px'
+      }
     }
+    fit()
+    // Al girar el móvil o cambiar el ancho, el título vuelve a medirse
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
   }, [title])
 
   // Tarjeta recién creada: el cursor va directo al título
@@ -162,8 +172,13 @@ function CardBody({ card, onClose, mobile, wide, onToggleWide, dragHandlers }) {
             <span className="truncate">Plantilla · {project ? `${project.icon} ${project.name}` : 'general'}</span>
           </span>
         ) : (
-          <button onClick={move.toggle} className="flex h-8 min-w-0 items-center gap-1.5 rounded-lg px-2 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink">
-            <span>{project ? project.icon : '📥'}</span>
+          <button onClick={move.toggle} title="Mover a otro proyecto" className="flex h-8 min-w-0 items-center gap-2 rounded-lg pl-1 pr-2 text-[13px] font-medium text-muted transition-colors hover:bg-hover hover:text-ink">
+            <span
+              className="grid size-6 shrink-0 place-items-center rounded-md text-[13px]"
+              style={{ background: project ? `color-mix(in oklab, ${colorHex(project.color)} 18%, transparent)` : 'var(--sunken)' }}
+            >
+              {project ? project.icon : '📥'}
+            </span>
             <span className="truncate">{project ? project.name : 'Bandeja'}</span>
           </button>
         )}
@@ -186,7 +201,7 @@ function CardBody({ card, onClose, mobile, wide, onToggleWide, dragHandlers }) {
         <div className={cx('mx-auto px-5 pb-6 pt-3 sm:px-8', wide && 'max-w-3xl')}>
           {isTemplate && <TemplateName card={card} />}
           <div className="flex items-start gap-3">
-            {!isTemplate && <Checkbox checked={card.done} onChange={(done) => updateCard(card.id, { done })} size={24} className="mt-[7px]" />}
+            {!isTemplate && <Checkbox checked={card.done} onChange={(done) => updateCard(card.id, { done })} size={24} className="mt-[7px]" tone={tone} />}
             <textarea
               ref={titleRef}
               rows={1}
@@ -213,6 +228,7 @@ function CardBody({ card, onClose, mobile, wide, onToggleWide, dragHandlers }) {
             />
           </div>
 
+          {!isTemplate && <Summary card={card} />}
           <Properties card={card} project={project} onMove={move.toggle} />
           {!isTemplate && <Relations card={card} />}
           {!isTemplate && <Attachments cardId={card.id} />}
@@ -342,6 +358,27 @@ function CardBody({ card, onClose, mobile, wide, onToggleWide, dragHandlers }) {
 }
 
 /* Nombre de la plantilla (con el que aparece al elegirla) */
+/* Bajo el título, de un vistazo: sus etiquetas (estado, prioridad…) y la fecha */
+function Summary({ card }) {
+  const labels = useStore((s) => s.labels)
+  const groups = useStore((s) => s.groups)
+  const deadline = useDeadlineKey(card.project_id)
+  const chips = card.label_ids
+    .map((id) => labels[id])
+    .filter(Boolean)
+    .sort((a, b) => (groups[a.group_id]?.position ?? 0) - (groups[b.group_id]?.position ?? 0) || a.position - b.position)
+  const due = readDate(card, deadline)
+  if (!chips.length && !due?.at) return null
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-1.5 pl-9">
+      {chips.map((l) => (
+        <LabelChip key={l.id} label={l} />
+      ))}
+      {due?.at && <DueBadge card={card} pill />}
+    </div>
+  )
+}
+
 function TemplateName({ card }) {
   const updateCard = useStore((s) => s.updateCard)
   return (

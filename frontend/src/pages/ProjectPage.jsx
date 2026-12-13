@@ -219,10 +219,20 @@ function AutoText({ defaultValue, onCommit, className, placeholder }) {
     const el = ref.current
     if (el) {
       el.style.height = 'auto'
-      el.style.height = el.scrollHeight + 'px'
+      // Vacío, se mide con el texto de ejemplo: si no, en pantallas
+      // estrechas el ejemplo salía cortado en una sola línea
+      if (!el.value && el.placeholder) {
+        el.value = el.placeholder
+        el.style.height = el.scrollHeight + 'px'
+        el.value = ''
+      } else el.style.height = el.scrollHeight + 'px'
     }
   }
   useLayoutEffect(fit, [])
+  useEffect(() => {
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
   return (
     <textarea
       ref={ref}
