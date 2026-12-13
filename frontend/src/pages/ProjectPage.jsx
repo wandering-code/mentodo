@@ -249,8 +249,8 @@ function ProjectHeader({ project, done, total, onSettings }) {
           </IconButton>
         </div>
         {total > 0 && (
-          <div className="mt-4 flex items-center gap-3 sm:pl-20">
-            <div className="h-2 max-w-72 flex-1 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--surface)_65%,transparent)]">
+          <div className="mt-4 flex items-center gap-3">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--surface)_65%,transparent)]">
               <div
                 className="h-full origin-left rounded-full"
                 style={{ background: c, transform: `scaleX(${pct / 100})`, transition: 'transform .6s cubic-bezier(.32,.72,0,1)' }}
