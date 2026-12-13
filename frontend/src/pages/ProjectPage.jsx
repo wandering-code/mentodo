@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  ArrowLeft, ArrowRight, Calendar, Palette, ChartNoAxesColumn, Columns3, NotebookText, Eye, EyeOff, Filter, Layers, List, Plus, Search, Settings2, SortAsc, Table2, Trash2, X,
+  ArrowLeft, ArrowRight, Calendar, Palette, ChartNoAxesColumn, Columns3, NotebookText, Eye, EyeOff, Filter, Layers, List, Plus, Search, Settings2, SlidersHorizontal, SortAsc, Table2, Trash2, X,
 } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { useCardNav } from '../lib/nav'
@@ -142,26 +142,22 @@ export function ProjectPage() {
 
       {/* Lienzo de la vista: su barra de opciones arriba (fija al hacer scroll) y la vista */}
       <div className="mb-2.5 ml-2.5 flex flex-1 flex-col rounded-2xl rounded-tl-none [@media(hover:none)]:mr-2.5 border border-[color-mix(in_oklab,var(--ink)_14%,transparent)] bg-surface shadow-soft">
-        <div className="sticky top-[52px] z-[9] flex min-h-12 items-center gap-2 rounded-tr-2xl border-b border-line bg-[color-mix(in_oklab,var(--surface)_92%,transparent)] px-3 backdrop-blur-md sm:px-5">
-          <div className="min-w-0 flex-1">{view && view.kind !== 'report' && !notesTab && <Toolbar project={project} view={view} />}</div>
-          {searching && (
-              <input
-                style={{ '--entra-desde': 'translateX(8px)', '--entra-dura': '200ms' }}
-                autoFocus
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onBlur={() => !search && setSearching(false)}
-                onKeyDown={(e) => e.key === 'Escape' && (setSearch(''), setSearching(false))}
-                placeholder="Filtrar por título…"
-                className="entra h-9 w-36 shrink-0 rounded-lg bg-sunken px-2.5 text-[16px] outline-none placeholder:text-faint sm:h-8 sm:w-44 sm:text-[13.5px]"
+        {!notesTab && (
+          <div className="sticky top-[52px] z-[9] flex min-h-12 items-center gap-2 rounded-tr-2xl border-b border-line bg-[color-mix(in_oklab,var(--surface)_92%,transparent)] px-3 py-2 backdrop-blur-md sm:px-4">
+            <SearchField value={search} onChange={setSearch} />
+            {view && (
+              <Toolbar
+                project={project}
+                view={view}
+                count={cards.length}
+                onNew={async () => {
+                  const c = await s.createCard({ project_id: project.id, title: '' })
+                  if (c) openCard(c)
+                }}
               />
             )}
-          {!searching && (
-            <IconButton label="Buscar en el proyecto" onClick={() => setSearching(true)}>
-              <Search size={16} />
-            </IconButton>
-          )}
-        </div>
+          </div>
+        )}
 
       <div key={notesTab ? 'notes' : view?.id} className="entra flex flex-1 flex-col pt-3" style={{ '--entra-desde': 'translateY(6px)', '--entra-dura': '240ms' }}>
           {notesTab && (
@@ -177,6 +173,42 @@ export function ProjectPage() {
       </div>
       </div>
     </div>
+  )
+}
+
+/* Buscar por título dentro del proyecto: siempre a la vista; «/» lo enfoca */
+function SearchField({ value, onChange }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
+      const t = e.target
+      if (t.closest?.('input, textarea, select, [contenteditable="true"]')) return
+      e.preventDefault()
+      ref.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  return (
+    <label className="group/search relative flex h-8 w-36 shrink-0 items-center rounded-lg bg-[color-mix(in_oklab,var(--ink)_5%,transparent)] transition-[width,background-color] focus-within:w-56 focus-within:bg-sunken focus-within:ring-2 focus-within:ring-[color-mix(in_oklab,var(--accent)_35%,transparent)] sm:w-48 sm:focus-within:w-64">
+      <Search size={14} className="pointer-events-none absolute left-2.5 text-faint" />
+      <input
+        ref={ref}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.key === 'Escape' && (onChange(''), e.currentTarget.blur())}
+        placeholder="Buscar…"
+        className="h-full w-full min-w-0 bg-transparent pl-8 pr-7 text-[16px] outline-none placeholder:text-faint sm:text-[13px]"
+      />
+      {value ? (
+        <button type="button" aria-label="Borrar búsqueda" onClick={() => onChange('')} className="absolute right-1.5 grid size-5 place-items-center rounded text-faint hover:text-ink">
+          <X size={13} />
+        </button>
+      ) : (
+        <kbd className="pointer-events-none absolute right-2 rounded border border-line px-1 font-sans text-[10.5px] leading-4 text-faint max-sm:hidden group-focus-within/search:hidden">/</kbd>
+      )}
+    </label>
   )
 }
 
@@ -388,14 +420,11 @@ function NewViewButton({ project, onCreated }) {
   )
 }
 
-function Toolbar({ project, view }) {
+function Toolbar({ project, view, count, onNew }) {
   const s = useStore()
   const groups = useMemo(() => projectGroups(s, project.id), [s.groups, project.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  const group = usePopover()
-  const sort = usePopover()
+  const display = usePopover()
   const filter = usePopover()
-  const dateSel = usePopover()
-  const colorSel = usePopover()
   const cfg = view.config
   const dateProps = projectProps(s, project.id).filter((p) => p.key === 'due' || p.field?.kind === 'date')
   const setCfg = (patch) => s.updateView(view.id, { config: { ...cfg, ...patch } })
@@ -411,101 +440,135 @@ function Toolbar({ project, view }) {
   }
   const sortName = (f) => sortNameOf(s, project, f)
 
-  // Chips de la bandeja: los que cambian lo que se ve (filtro, orden,
-  // ocultar terminadas) se pintan con el acento cuando están activos
-  const pill = (activeState) =>
-    cx(
-      'inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[12.5px] transition-colors',
-      activeState
-        ? 'bg-accent-soft font-medium text-accent dark:bg-[color-mix(in_oklab,var(--ink)_16%,transparent)]'
-        : 'text-muted hover:bg-hover hover:text-ink',
-      // En oscuro cada chip lleva su fondo y el que está en uso, uno más claro
-    )
+  // ¿La vista se aparta de lo de siempre? Un punto en «Vista» lo avisa
+  const customized = sorts.length > 0 || !!cfg.hide_done || (view.kind === 'board' && cfg.stack === false)
+  const kind = view.kind
+  const ruleChip = 'inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg pl-2 pr-1 text-[12.5px] font-medium'
+  const dropX = (onClick, label) => (
+    <button type="button" aria-label={`Quitar ${label}`} onClick={onClick} className="grid size-5 place-items-center rounded-md opacity-60 hover:bg-[color-mix(in_oklab,var(--ink)_10%,transparent)] hover:opacity-100">
+      <X size={12} />
+    </button>
+  )
+  const propNames = Object.fromEntries(projectProps(s, project.id).map((p) => [p.key, p.name]))
+  const optName = (v) => [...DATE_FILTERS, ...YESNO_FILTERS, ...VALUE_FILTERS].find(([id]) => id === v)?.[1] || (v?.startsWith('has:') ? `contiene «${v.slice(4)}»` : v)
 
   return (
-    // Las pestañas eligen qué ver; esta bandeja, cómo verlo
-    <div>
-    <div className="-ml-1 inline-flex max-w-full items-center gap-0.5 overflow-x-auto touch-pan-x overflow-y-hidden overscroll-x-contain [scrollbar-width:none]">
-      {(view.kind === 'board' || view.kind === 'list') && (
-        <button onClick={group.toggle} className={pill(false)}>
-          <Layers size={14} />
-          {s.groups[cfg.group_by] ? <span><span className="max-sm:hidden">Agrupar: </span>{s.groups[cfg.group_by].name}</span> : 'Agrupar'}
+    <>
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto touch-pan-x overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <button
+          onClick={filter.toggle}
+          className={cx(
+            'inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] transition-colors',
+            nFilters ? 'font-medium text-ink hover:bg-hover' : 'text-muted hover:bg-hover hover:text-ink',
+          )}
+        >
+          <Filter size={14} />
+          Filtrar
+          {nFilters > 0 && <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-ink">{nFilters}</span>}
         </button>
-      )}
-      {view.kind !== 'calendar' && (
-        <button onClick={sort.toggle} className={pill(sorts.length)}>
-          <SortAsc size={14} />
-          {sorts.length ? `Orden: ${sorts.map((x) => sortName(x.field)).join(', ')}` : 'Ordenar'}
-        </button>
-      )}
-      {view.kind === 'calendar' && (
-        <button onClick={dateSel.toggle} className={pill(false)}>
-          <Calendar size={14} />
-          <span><span className="max-sm:hidden">Fecha: </span>{dateProps.find((p) => p.key === (cfg.date_key || deadlineKey(s, project.id)))?.name || 'Fecha'}</span>
-        </button>
-      )}
-      {view.kind === 'calendar' && (
-        <button onClick={colorSel.toggle} className={pill(false)}>
-          <Palette size={14} />
-          <span><span className="max-sm:hidden">Color: </span>{colorGroup(s, project.id, cfg)?.name || 'Sin color'}</span>
-        </button>
-      )}
-      <button onClick={filter.toggle} className={pill(nFilters)}>
-        <Filter size={14} />
-        Filtrar{nFilters ? ` · ${nFilters}` : ''}
-      </button>
-      <button onClick={() => setCfg({ hide_done: !cfg.hide_done })} className={pill(cfg.hide_done)}>
-        {cfg.hide_done ? <EyeOff size={14} /> : <Eye size={14} />}
-        <span className="max-sm:hidden">{cfg.hide_done ? 'Ocultando terminadas' : 'Terminadas visibles'}</span>
-        <span className="sm:hidden">{cfg.hide_done ? 'Sin terminadas' : 'Terminadas'}</span>
-      </button>
-    </div>
-
-      <Popover open={dateSel.open} anchor={dateSel.anchor} onClose={dateSel.close} width={240}>
-        <MenuLabel>Mostrar en el calendario</MenuLabel>
-        {dateProps.map((p) => (
-          <MenuItem key={p.key} icon={p.icon} active={(cfg.date_key || deadlineKey(s, project.id)) === p.key} onClick={() => (setCfg({ date_key: p.key }), dateSel.close())}>
-            {p.name}
-          </MenuItem>
-        ))}
-        {dateProps.length < 2 && <p className="px-3 pb-2 pt-1 text-[12.5px] text-faint">Añade otra propiedad de tipo Fecha desde una tarjeta para poder elegirla aquí.</p>}
-      </Popover>
-      <Popover open={colorSel.open} anchor={colorSel.anchor} onClose={colorSel.close} width={240}>
-        <MenuLabel>Color de las tarjetas según</MenuLabel>
-        {groups.map((g) => (
-          <MenuItem key={g.id} active={colorGroup(s, project.id, cfg)?.id === g.id} onClick={() => (setCfg({ color_by: g.id }), colorSel.close())}>
-            {g.name}
-          </MenuItem>
-        ))}
-        <MenuItem active={!colorGroup(s, project.id, cfg)} onClick={() => (setCfg({ color_by: 'none' }), colorSel.close())}>
-          Sin color
-        </MenuItem>
-      </Popover>
-      <Popover open={group.open} anchor={group.anchor} onClose={group.close} width={220}>
-        <MenuLabel>Agrupar por</MenuLabel>
-        {view.kind === 'list' && (
-          <MenuItem active={!cfg.group_by} onClick={() => (setCfg({ group_by: null }), group.close())}>
-            Sin agrupar
-          </MenuItem>
+        {/* Cada filtro activo, como pastilla que se quita con su ✕ */}
+        {filterLabels.map((id) => {
+          const l = s.labels[id]
+          if (!l) return null
+          return (
+            <span key={id} data-c={l.color} className={cx('lbl', ruleChip)}>
+              <span className="opacity-70">{s.groups[l.group_id]?.name}:</span> {l.name}
+              {dropX(() => setCfg({ filter: { ...cfg.filter, labels: filterLabels.filter((x) => x !== id) } }), l.name)}
+            </span>
+          )
+        })}
+        {Object.entries(propFilters)
+          .filter(([, v]) => v != null && v !== '' && v !== 'has:')
+          .map(([key, v]) => (
+            <span key={key} className={cx(ruleChip, 'bg-accent-soft text-accent')}>
+              <span className="opacity-70">{propNames[key] || key}:</span> {optName(v)}
+              {dropX(() => setPropFilter(key, null), propNames[key] || key)}
+            </span>
+          ))}
+        {nFilters > 1 && (
+          <button onClick={() => setCfg({ filter: { ...cfg.filter, labels: [], props: {} } })} className="h-7 shrink-0 whitespace-nowrap rounded-lg px-2 text-[12.5px] text-faint hover:bg-hover hover:text-ink">
+            Quitar todos
+          </button>
         )}
-        {groups.map((g) => (
-          <MenuItem key={g.id} active={cfg.group_by === g.id} onClick={() => (setCfg({ group_by: g.id }), group.close())}>
-            {g.name}
-          </MenuItem>
-        ))}
-        {view.kind === 'board' && (
+      </div>
+
+      <span className="shrink-0 whitespace-nowrap text-[12.5px] tabular-nums text-faint max-sm:hidden">
+        {count === 1 ? '1 tarjeta' : `${count} tarjetas`}
+      </span>
+      {kind !== 'report' && (
+        <button
+          onClick={display.toggle}
+          className="relative inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-2.5 text-[13px] text-ink transition-colors hover:bg-hover"
+        >
+          <SlidersHorizontal size={14} />
+          <span className="max-sm:hidden">Vista</span>
+          {customized && <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-accent ring-2 ring-surface" />}
+        </button>
+      )}
+      {kind !== 'report' && (
+        <Button variant="primary" size="sm" onClick={onNew} className="shrink-0 max-sm:hidden sm:h-8">
+          <Plus size={15} />
+          <span className="max-sm:hidden">Nueva</span>
+        </Button>
+      )}
+
+      {/* «Vista»: cómo se ve (agrupar, ordenar, fecha, color, terminadas) */}
+      <Popover open={display.open} anchor={display.anchor} onClose={display.close} width={320}>
+        {(kind === 'board' || kind === 'list') && (
           <>
-            <Divider />
-            <div className="flex items-center gap-2 px-2.5 py-1.5 text-[14px]">
-              <span className="flex-1">Apilar las que se llaman igual</span>
-              <Toggle checked={cfg.stack !== false} onChange={(v) => setCfg({ stack: v })} />
+            <MenuLabel>Agrupar por</MenuLabel>
+            <div className="flex flex-wrap gap-1 px-2 pb-2">
+              {kind === 'list' && <button onClick={() => setCfg({ group_by: null })} className={optChip(!cfg.group_by)}>Sin agrupar</button>}
+              {groups.map((g) => (
+                <button key={g.id} onClick={() => setCfg({ group_by: g.id })} className={optChip(cfg.group_by === g.id)}>
+                  {g.name}
+                </button>
+              ))}
             </div>
           </>
         )}
-      </Popover>
-
-      <Popover open={sort.open} anchor={sort.anchor} onClose={sort.close} width={300}>
-        <SortEditor project={project} sorts={sorts} onChange={(v) => setCfg({ sort: v })} />
+        {kind === 'calendar' && (
+          <>
+            <MenuLabel>Fecha que se muestra</MenuLabel>
+            <div className="flex flex-wrap gap-1 px-2 pb-2">
+              {dateProps.map((p) => (
+                <button key={p.key} onClick={() => setCfg({ date_key: p.key })} className={optChip((cfg.date_key || deadlineKey(s, project.id)) === p.key)}>
+                  {p.name}
+                </button>
+              ))}
+            </div>
+            <MenuLabel>Color de las tarjetas según</MenuLabel>
+            <div className="flex flex-wrap gap-1 px-2 pb-2">
+              {groups.map((g) => (
+                <button key={g.id} onClick={() => setCfg({ color_by: g.id })} className={optChip(colorGroup(s, project.id, cfg)?.id === g.id)}>
+                  {g.name}
+                </button>
+              ))}
+              <button onClick={() => setCfg({ color_by: 'none' })} className={optChip(!colorGroup(s, project.id, cfg))}>
+                Sin color
+              </button>
+            </div>
+          </>
+        )}
+        {kind !== 'calendar' && (
+          <>
+            <Divider />
+            <div>
+              <SortEditor project={project} sorts={sorts} onChange={(v) => setCfg({ sort: v })} />
+            </div>
+          </>
+        )}
+        <Divider />
+        <label className="flex items-center gap-2 px-2.5 py-1.5 text-[14px]">
+          <span className="flex-1">Mostrar terminadas</span>
+          <Toggle checked={!cfg.hide_done} onChange={(v) => setCfg({ hide_done: !v })} />
+        </label>
+        {kind === 'board' && (
+          <label className="flex items-center gap-2 px-2.5 py-1.5 text-[14px]">
+            <span className="flex-1">Apilar las que se llaman igual</span>
+            <Toggle checked={cfg.stack !== false} onChange={(v) => setCfg({ stack: v })} />
+          </label>
+        )}
       </Popover>
 
       <Popover open={filter.open} anchor={filter.anchor} onClose={filter.close} width={330}>
@@ -533,16 +596,15 @@ function Toolbar({ project, view }) {
           .map((p) => (
             <PropFilter key={p.key} prop={p} kind={filterKind(p.key, s)} value={propFilters[p.key]} onChange={(v) => setPropFilter(p.key, v)} />
           ))}
-        <Divider />
-        <div className="flex items-center gap-2 px-2.5 py-1.5 text-[14px]">
-          <span className="flex-1">Ocultar terminadas</span>
-          <Toggle checked={!!cfg.hide_done} onChange={(v) => setCfg({ hide_done: v })} />
-        </div>
+        {nFilters > 0 && <Divider />}
         {nFilters > 0 && <MenuItem onClick={() => setCfg({ filter: { ...cfg.filter, labels: [], props: {} } })}>Quitar filtros</MenuItem>}
       </Popover>
-    </div>
+    </>
   )
 }
+
+const optChip = (on) =>
+  cx('h-7 rounded-lg px-2.5 text-[12.5px] transition-colors', on ? 'bg-accent-soft font-medium text-accent' : 'bg-sunken text-muted hover:text-ink')
 
 
 /* Filtro de una propiedad (no etiquetas) según su tipo */
