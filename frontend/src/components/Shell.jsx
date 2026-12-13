@@ -173,7 +173,10 @@ export function Shell() {
         </AnimatePresence>
         {/* Barra fina con el título de la página al hacer scroll (PageHeader) */}
         {desktop && <div id="page-bar" className="pointer-events-none absolute inset-x-0 top-0 z-10 [&>[aria-hidden=false]]:pointer-events-auto" />}
-        <div className={cx('min-h-0 flex-1 overflow-y-auto overscroll-contain', phone && 'pb-24')} id="scroller">
+        {/* Hueco de la barra de scroll siempre reservado: sin él, el contenido
+            centrado se movía unos píxeles al pasar de una página con scroll a
+            otra sin él */}
+        <div className={cx('min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]', phone && 'pb-24')} id="scroller">
           {page}
         </div>
         {phone && (loc.pathname === '/' || loc.pathname === '/hoy' || loc.pathname === '/inbox' || /^\/p\/\d+$/.test(loc.pathname)) && (
