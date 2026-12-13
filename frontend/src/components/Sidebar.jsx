@@ -4,10 +4,11 @@ import { motion } from 'motion/react'
 import { SortableList, SortableRow } from './Sortable'
 import { Archive, Bell, ChevronRight, Plus, Search } from 'lucide-react'
 import { useStore } from '../lib/store'
-import { Collapse, cx, IconButton, IS_MAC, Kbd, SectionIcon, spring } from './ui'
+import { Collapse, cx, IS_MAC, Kbd, SectionIcon, spring } from './ui'
 import { Logo, Wordmark } from './Logo'
 import { isInactive } from '../lib/cards'
 import { useMenu } from '../lib/menu'
+import { colorHex } from '../lib/palette'
 
 export function useNav() {
   const cards = useStore((s) => s.cards)
@@ -49,7 +50,7 @@ function Label({ rail, className, children }) {
 function Count({ n, active, rail }) {
   if (!(n > 0)) return null
   return rail ? (
-    <span className="absolute left-[34px] top-1 grid h-4 min-w-4 place-items-center rounded-full border border-line bg-surface px-1 text-[10px] font-semibold tabular-nums text-muted">
+    <span className="absolute right-0.5 top-0.5 z-[1] grid h-4 min-w-4 place-items-center rounded-full border border-line bg-surface px-1 text-[10px] font-semibold tabular-nums text-muted">
       {n > 99 ? '99+' : n}
     </span>
   ) : (
@@ -87,6 +88,19 @@ function NavRow({ to, end, label, count, onClick, touch, rail, icon, activeAlso,
         )
       }}
     </NavLink>
+  )
+}
+
+// Icono de un proyecto en su cuadradito, teñido con el color del proyecto
+function ProjectTile({ project, dim }) {
+  const c = colorHex(project.color)
+  return (
+    <span
+      className={cx('grid size-7 place-items-center rounded-lg text-[15px] leading-none', dim && 'opacity-60 grayscale')}
+      style={{ background: `color-mix(in oklab, ${c} 16%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${c} 12%, transparent)` }}
+    >
+      {project.icon}
+    </span>
   )
 }
 
@@ -161,12 +175,16 @@ export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, t
         ))}
       </div>
 
-      {/* Cabecera de proyectos: el «+» en el hueco del icono, como las filas */}
-      <div className="mt-3 flex h-8 shrink-0 items-center gap-3 px-2.5 pl-[18px]">
-        <IconButton label="Nuevo proyecto" size="sm" onClick={onNewProject} title={rail ? 'Nuevo proyecto' : undefined} style={{ width: 28, height: 28 }}>
-          <Plus size={16} />
-        </IconButton>
-        <span className={cx('flex-1 whitespace-nowrap text-[11.5px] font-medium uppercase tracking-wide text-faint transition-opacity duration-200', rail && 'opacity-0')}>Proyectos</span>
+      {/* Cabecera de proyectos: el «+» como un cuadradito más (borde
+          discontinuo) en el hueco del icono, y el título como el de una fila */}
+      <div className="mt-3 flex shrink-0 flex-col px-2.5">
+        <button onClick={onNewProject} title="Nuevo proyecto" className={cx(ROW, 'h-9 text-muted hover:bg-hover hover:text-ink')}>
+          <span className={cx(SLOT, 'rounded-lg border border-dashed border-[color-mix(in_oklab,var(--muted)_45%,transparent)] transition-colors group-hover:border-solid group-hover:bg-surface')}>
+            <Plus size={15} />
+          </span>
+          <Label rail={rail} className="text-[13px] font-semibold tracking-[-0.005em]">Proyectos</Label>
+          <span className={cx('relative pr-2 text-[12px] text-faint opacity-0 transition-opacity group-hover:opacity-100', rail && 'hidden')}>Nuevo</span>
+        </button>
       </div>
       <div className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2.5 [scrollbar-width:none]">
         <div className="flex flex-col gap-0.5">
@@ -182,7 +200,7 @@ export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, t
                       touch={touch}
                       rail={rail}
                       activeAlso={(path) => path.startsWith(`/p/${p.id}/`)}
-                      icon={<span className="text-[17px] leading-none">{p.icon}</span>}
+                      icon={<ProjectTile project={p} />}
                     />
                   )}
                 </SortableRow>
@@ -209,7 +227,7 @@ export function Sidebar({ onSearch, onNewProject, onNotifications, onNavigate, t
             </button>
             <Collapse open={showArchived}>
               {archived.map((p) => (
-                <NavRow key={p.id} to={`/p/${p.id}`} label={p.name} onClick={onNavigate} touch={touch} muted icon={<span className="text-[17px] leading-none opacity-60 grayscale">{p.icon}</span>} />
+                <NavRow key={p.id} to={`/p/${p.id}`} label={p.name} onClick={onNavigate} touch={touch} muted icon={<ProjectTile project={p} dim />} />
               ))}
             </Collapse>
           </div>
