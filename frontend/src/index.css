@@ -136,9 +136,13 @@ select:focus-visible,
   outline: none;
 }
 
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+/* En la capa base: así una utilidad como [scrollbar-width:none] (tiras que
+   se desplazan de lado) puede quitarla. Fuera de capa ganaba siempre. */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
 }
 
 .shadow-soft { box-shadow: var(--shadow); }
