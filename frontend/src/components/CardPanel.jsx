@@ -1,8 +1,8 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { formatDistanceToNowStrict } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { CircleCheckBig, Copy, CopyPlus, Folder, LayoutTemplate, Maximize2, Minimize2, MoreHorizontal, Trash2, X } from 'lucide-react'
+import { ChevronRight, CircleCheckBig, Copy, CopyPlus, Folder, LayoutTemplate, Maximize2, Minimize2, MoreHorizontal, Trash2, X } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useStore } from '../lib/store'
@@ -16,7 +16,7 @@ import { Checkbox, cx, Divider, IconButton, LabelChip, MenuItem, Popover, Scrim,
 import { DueBadge, usePriorityTone } from './CardTile'
 import { colorHex } from '../lib/palette'
 import { readDate, useDeadlineKey } from '../lib/deadline'
-import { ARRIVE, css, LEAVE, useLatest, usePresence } from '../lib/layers'
+import { ARRIVE, css, LEAVE, QUICK, useLatest, usePresence } from '../lib/layers'
 
 // El editor (TipTap) es lo más pesado de la app: se descarga al abrir la
 // primera tarjeta, no en el arranque
@@ -127,6 +127,10 @@ function CardBody({ card, onClose, mobile, wide, onToggleWide, dragHandlers }) {
   const titleRef = useRef(null)
   const more = usePopover()
   const move = usePopover()
+  // Propiedades, relaciones, adjuntos y horas se pueden plegar para escribir
+  // con más sitio; cada tarjeta se abre siempre con ellas desplegadas
+  const [details, setDetails] = useState(true)
+  useEffect(() => setDetails(true), [card.id])
 
   useEffect(() => {
     if (document.activeElement !== titleRef.current) setTitle(card.title)
@@ -229,12 +233,22 @@ function CardBody({ card, onClose, mobile, wide, onToggleWide, dragHandlers }) {
           </div>
 
           {!isTemplate && <Summary card={card} />}
-          <Properties card={card} project={project} onMove={move.toggle} />
-          {!isTemplate && <Relations card={card} />}
-          {!isTemplate && <Attachments cardId={card.id} />}
-          {!isTemplate && hoursOn(s.user) && project?.features?.hours && <CardHours card={card} project={project} />}
+          <Fold open={details}>
+            <Properties card={card} project={project} onMove={move.toggle} />
+            {!isTemplate && <Relations card={card} />}
+            {!isTemplate && <Attachments cardId={card.id} />}
+            {!isTemplate && hoursOn(s.user) && project?.features?.hours && <CardHours card={card} project={project} />}
+          </Fold>
 
-          <div className="my-5 h-px bg-line" />
+          <button
+            onClick={() => setDetails((d) => !d)}
+            aria-expanded={details}
+            className="my-3 flex h-7 w-full items-center gap-1.5 rounded-lg text-[12px] font-medium text-faint transition-colors hover:text-muted"
+          >
+            <ChevronRight size={14} className="shrink-0" style={{ transform: `rotate(${details ? 90 : 0}deg)`, transition: css(QUICK, ['transform']) }} />
+            {details ? 'Ocultar detalles' : 'Mostrar detalles'}
+            <span className="ml-1 h-px flex-1 bg-line" />
+          </button>
           <EditorBoundary key={card.id}>
             <Suspense fallback={<div className="min-h-[160px]" />}>
               <Editor cardId={card.id} content={card.content} onSave={(content) => updateCard(card.id, { content })} />
@@ -357,7 +371,30 @@ function CardBody({ card, onClose, mobile, wide, onToggleWide, dragHandlers }) {
   )
 }
 
-/* Nombre de la plantilla (con el que aparece al elegirla) */
+/* Plegable con altura animada (filas de grid de 1fr a 0fr). Recorta solo
+   mientras está plegado o moviéndose: desplegado no corta los fondos de
+   hover ni los anillos de foco. Plegado es inerte (sin foco con el tabulador). */
+function Fold({ open, children }) {
+  const [clip, setClip] = useState(!open)
+  useLayoutEffect(() => {
+    if (!open) return setClip(true)
+    const t = setTimeout(() => setClip(false), ARRIVE.duration * 1000 + 30)
+    return () => clearTimeout(t)
+  }, [open])
+  const t = open ? ARRIVE : LEAVE
+  return (
+    <div
+      inert={!open}
+      className="grid"
+      style={{ gridTemplateRows: open ? '1fr' : '0fr', transition: css(t, ['grid-template-rows']) }}
+    >
+      <div className={cx('min-h-0', clip && 'overflow-hidden')} style={{ opacity: open ? 1 : 0, transition: css(t, ['opacity']) }}>
+        {children}
+      </div>
+    </div>
+  )
+}
+
 /* Bajo el título, de un vistazo: sus etiquetas (estado, prioridad…) y la fecha */
 function Summary({ card }) {
   const labels = useStore((s) => s.labels)
@@ -379,6 +416,7 @@ function Summary({ card }) {
   )
 }
 
+/* Nombre de la plantilla (con el que aparece al elegirla) */
 function TemplateName({ card }) {
   const updateCard = useStore((s) => s.updateCard)
   return (
