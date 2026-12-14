@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeft, Check, ChevronDown, Copy, GripVertical, KeyRound, Plus, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, Copy, GripVertical, Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useStore } from '../lib/store'
 import { api, del, get, post } from '../lib/api'
@@ -15,6 +15,7 @@ import { SortableList, SortableRow } from '../components/Sortable'
 import { WidgetPreview } from '../components/WidgetPreview'
 import { Button, Collapse, cx, Input, Modal, Toggle, SectionIcon } from '../components/ui'
 import { PageHeader } from '../components/PageHeader'
+import { SECTIONS } from '../lib/sections'
 
 /* Ajustes → Widgets de iOS. Uno o varios widgets para la pantalla de inicio
    (y la de bloqueo) del iPhone, hechos con Scriptable: aquí se crea la clave,
@@ -169,6 +170,15 @@ const SIZE_OPTIONS = [
   { value: 'xl', label: 'XL' },
 ]
 
+/* Número del paso en su circulito, en el color de la sección */
+function StepNum({ n }) {
+  return (
+    <span data-c={SECTIONS.widgets.color} className="sec grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-semibold tabular-nums">
+      {n}
+    </span>
+  )
+}
+
 export function WidgetsPage() {
   const s = useStore()
   const user = s.user
@@ -306,8 +316,8 @@ export function WidgetsPage() {
 
       {/* 1. Clave y script */}
       <section className="mt-8 rounded-2xl border border-line bg-surface p-4 shadow-soft sm:p-5">
-        <h2 className="flex items-center gap-2 text-[16px] font-semibold">
-          <KeyRound size={17} className="text-accent" /> 1. Clave y script
+        <h2 className="flex items-center gap-2.5 text-[16px] font-semibold">
+          <StepNum n={1} /> Clave y script
         </h2>
         <p className="mt-1 max-w-2xl text-[13.5px] text-muted">
           Necesitas <strong className="font-semibold text-ink">Scriptable</strong> (gratis en la App Store): es la app que dibuja el widget, porque iOS solo deja poner widgets a las apps y Mentodo es una web. La clave solo sirve para leer lo que sale en el widget: no puede crear, cambiar ni borrar nada.
@@ -345,7 +355,9 @@ export function WidgetsPage() {
 
       {/* 2. Qué se ve */}
       <section className="mt-6 rounded-2xl border border-line bg-surface p-4 shadow-soft sm:p-5">
-        <h2 className="text-[16px] font-semibold">2. Qué se ve</h2>
+        <h2 className="flex items-center gap-2.5 text-[16px] font-semibold">
+          <StepNum n={2} /> Qué se ve
+        </h2>
         <p className="mt-1 max-w-2xl text-[13.5px] text-muted">
           Los bloques salen en este orden hasta llenar el widget: en el pequeño cabe uno, en el mediano dos datos o una lista corta, en el grande casi todo.
         </p>
@@ -358,13 +370,16 @@ export function WidgetsPage() {
                   key={d.key}
                   type="button"
                   onClick={() => (setCurrent(i), setOpenBlock(null))}
-                  className={cx('h-9 shrink-0 rounded-full border px-3.5 text-[13.5px] font-medium transition-colors', i === current ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:text-ink')}
+                  className={cx(
+                    'h-8 shrink-0 rounded-full px-3.5 text-[13px] transition-[background-color,color,box-shadow]',
+                    i === current ? 'bg-surface font-semibold text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_1px_var(--line)]' : 'bg-[color-mix(in_oklab,var(--ink)_5%,transparent)] text-muted hover:text-ink',
+                  )}
                 >
                   {d.name.trim() || 'Sin nombre'}
                 </button>
               ))}
               {list.length < MAX_WIDGETS && (
-                <button type="button" onClick={addWidget} className="h-9 shrink-0 rounded-full border border-dashed border-line px-3.5 text-[13.5px] font-medium text-accent">
+                <button type="button" onClick={addWidget} className="h-8 shrink-0 rounded-full border border-dashed border-line px-3.5 text-[13px] font-medium text-muted transition-colors hover:text-ink">
                   + Otro widget
                 </button>
               )}
@@ -557,7 +572,9 @@ export function WidgetsPage() {
 
       {/* 3. Ponerlo en el iPhone */}
       <section className="mt-6 rounded-2xl border border-line bg-surface p-4 shadow-soft sm:p-5">
-        <h2 className="text-[16px] font-semibold">3. Ponerlo en el iPhone</h2>
+        <h2 className="flex items-center gap-2.5 text-[16px] font-semibold">
+          <StepNum n={3} /> Ponerlo en el iPhone
+        </h2>
         <p className="mt-1 text-[13.5px] text-muted">Una vez; luego todo se cambia desde aquí.</p>
         <ol className="mt-4 flex flex-col gap-4">
           {[
