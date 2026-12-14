@@ -85,8 +85,9 @@ export function ReportView({ project, view, onOpen }) {
   const byMonth = useMemo(() => {
     const m = {}
     for (const r of yearRows) (m[r.month] ||= []).push(r)
-    return Object.entries(m).sort(([a], [b]) => a.localeCompare(b))
-  }, [yearRows])
+    const desc = view.config?.month_order === 'desc'
+    return Object.entries(m).sort(([a], [b]) => (desc ? b.localeCompare(a) : a.localeCompare(b)))
+  }, [yearRows, view.config?.month_order])
   const yearTotal = yearRows.reduce((a, r) => a + r.days, 0)
   const monthTotals = useMemo(() => {
     const t = Array(12).fill(0)

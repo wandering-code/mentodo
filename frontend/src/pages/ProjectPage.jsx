@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  ArrowLeft, ArrowRight, Calendar, Palette, ChartNoAxesColumn, Columns3, NotebookText, Eye, EyeOff, Filter, Layers, List, Plus, Search, Settings2, SlidersHorizontal, SortAsc, Table2, Trash2, X,
+  ArrowDownWideNarrow, ArrowLeft, ArrowRight, ArrowUpNarrowWide, Calendar, Palette, ChartNoAxesColumn, Columns3, NotebookText, Eye, EyeOff, Filter, Layers, List, Plus, Search, Settings2, SlidersHorizontal, SortAsc, Table2, Trash2, X,
 } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { useCardNav } from '../lib/nav'
@@ -473,6 +473,21 @@ function Toolbar({ project, view, count, onNew }) {
           Filtrar
           {nFilters > 0 && <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-ink">{nFilters}</span>}
         </button>
+        {/* Informe: los meses, del más antiguo al más reciente o al revés
+            (con el año avanzado, el mes actual quedaba muy abajo) */}
+        {kind === 'report' && (
+          <button
+            onClick={() => setCfg({ month_order: cfg.month_order === 'desc' ? 'asc' : 'desc' })}
+            title="Cambiar el orden de los meses"
+            className={cx(
+              'inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] transition-colors hover:bg-hover',
+              cfg.month_order === 'desc' ? 'font-medium text-ink' : 'text-muted hover:text-ink',
+            )}
+          >
+            {cfg.month_order === 'desc' ? <ArrowDownWideNarrow size={14} /> : <ArrowUpNarrowWide size={14} />}
+            {cfg.month_order === 'desc' ? 'Más reciente primero' : 'Más antiguo primero'}
+          </button>
+        )}
         {/* Cada filtro activo, como pastilla que se quita con su ✕ */}
         {filterLabels.map((id) => {
           const l = s.labels[id]
