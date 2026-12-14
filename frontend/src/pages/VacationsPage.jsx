@@ -11,6 +11,10 @@ import {
 } from '../lib/vacations'
 import { Block, Button, cx, IconButton, Input, Modal, SectionIcon } from '../components/ui'
 import { PageHeader } from '../components/PageHeader'
+import { SECTIONS } from '../lib/sections'
+import { colorHex } from '../lib/palette'
+
+const MENTA = colorHex(SECTIONS.vacaciones.color)
 
 /* Vacaciones: el año entero de un vistazo, con las tuyas y las de tu equipo.
    Tocar un día libre empieza a marcar un periodo (el segundo toque lo
@@ -109,7 +113,7 @@ function Month({ first, byDay, people, holidays, offByDay, today, sel, onDay, on
               onMouseEnter={() => onHover(k)}
               className={cx(
                 'relative flex flex-col items-center justify-start gap-1 rounded-lg pt-1.5 transition-colors', big ? 'h-16 sm:h-20' : 'h-11',
-                picked ? 'bg-accent-soft' : own.length ? 'bg-sunken hover:bg-hover' : 'hover:bg-hover',
+                picked ? 'bg-accent-soft' : own.length ? 'bg-sunken hover:bg-hover' : weekend ? 'bg-[color-mix(in_oklab,var(--sunken)_32%,transparent)] hover:bg-hover' : 'hover:bg-hover',
                 focus === k && 'ring-2 ring-accent',
               )}
               style={clash && !picked ? { boxShadow: `inset 0 0 0 1.5px ${CLASH}` } : undefined}
@@ -432,7 +436,8 @@ function Counter({ c, allowance, year, color, st, onCarry }) {
   const seg = (n, status, extra) => n > 0 && <span className={cx('block h-full', extra)} style={{ width: `${(n / scale) * 100}%`, ...statusStyle(color, status) }} />
   const over = c.left < 0
   return (
-    <section className="entra mt-5 rounded-2xl border border-line bg-surface p-4 shadow-soft sm:p-5" style={{ '--entra-espera': '60ms' }}>
+    // Los días que quedan, en el color de la sección (como Hoy, Semana…)
+    <section className="entra mt-5 rounded-2xl p-4 sm:p-5" style={{ '--entra-espera': '60ms', background: `color-mix(in oklab, ${MENTA} 14%, var(--surface))` }}>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
         <div>
           <div className="text-[12.5px] font-medium text-muted">{over ? 'Te pasas' : 'Te quedan'}</div>
@@ -465,7 +470,7 @@ function Counter({ c, allowance, year, color, st, onCarry }) {
           </div>
         )}
       </div>
-      <div className="mt-4 flex h-2.5 gap-[2px] overflow-hidden rounded-full bg-sunken">
+      <div className="mt-4 flex h-2.5 gap-[2px] overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--surface)_65%,transparent)]">
         {seg(c.enjoyed, 'confirmada', 'opacity-60')}
         {seg(c.confirmed, 'confirmada')}
         {seg(c.requested, 'pedida')}
