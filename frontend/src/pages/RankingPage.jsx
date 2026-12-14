@@ -127,7 +127,7 @@ export function RankingPage() {
   const noTeam = data && !teams.length
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-28 pt-6 sm:px-8 lg:pt-12">
+    <div className="mx-auto w-full max-w-3xl px-4 pb-28 pt-6 sm:px-8 lg:pt-12">
       <PageHeader section="ranking" title="Ranking" />
 
       {noTeam ? (

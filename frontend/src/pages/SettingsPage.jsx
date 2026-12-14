@@ -114,7 +114,7 @@ export function SettingsPage() {
   const ios = /iphone|ipad/i.test(navigator.userAgent)
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 sm:px-8 lg:pt-12">
+    <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-8 lg:pt-12">
       <PageHeader section="ajustes" title="Ajustes" />
 
       <SettingsSection title="Apariencia" description="Se guarda en tu perfil: se aplica igual en todos tus dispositivos.">

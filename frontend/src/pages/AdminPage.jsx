@@ -77,7 +77,7 @@ export function AdminPage() {
   )
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 sm:px-8 lg:pt-12">
+    <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-8 lg:pt-12">
       <PageHeader section="admin" title="Administración" subtitle="Las cuentas nuevas no pueden entrar hasta que las apruebes." />
       {pending.length > 0 && (
         <>

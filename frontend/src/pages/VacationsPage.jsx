@@ -653,7 +653,7 @@ export function VacationsPage() {
     })
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-28 pt-6 sm:px-8 lg:pt-12">
+    <div className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 sm:px-8 lg:pt-12">
       <PageHeader
         section="vacaciones"
         title="Vacaciones"

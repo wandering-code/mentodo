@@ -401,7 +401,7 @@ export function HoursPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-20 pt-6 sm:px-8 lg:pt-12">
+    <div className="mx-auto w-full max-w-3xl px-4 pb-20 pt-6 sm:px-8 lg:pt-12">
       <p className="entra text-[13px] font-medium text-faint first-letter:uppercase">
         {isToday ? 'Hoy · ' : ''}
         {fmt(dateOf(viewKey), "EEEE, d 'de' MMMM")}

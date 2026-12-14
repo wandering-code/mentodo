@@ -37,7 +37,7 @@ export function InboxPage() {
     await s.createCard({ title, project_id: null })
   }
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
+    <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
       <PageHeader section="bandeja" title="Bandeja" subtitle="Primero captura, después organiza. Mueve cada cosa a su sitio cuando tengas un momento." />
       <form onSubmit={add} className="mt-6 flex h-11 items-center gap-3 rounded-xl border border-line bg-surface px-3.5 shadow-soft focus-within:border-[color-mix(in_oklab,var(--accent)_50%,var(--line))]">
         <Plus size={17} className="text-faint" />

@@ -358,7 +358,7 @@ export function ProjectSettings() {
   if (!project) return s.status === 'ready' ? <Navigate to="/" replace /> : null
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 sm:px-8 lg:pt-10">
+    <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-8 lg:pt-10">
       <button onClick={() => nav(`/p/${id}`)} className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] text-muted hover:text-ink">
         <ArrowLeft size={15} /> {project.icon} {project.name}
       </button>

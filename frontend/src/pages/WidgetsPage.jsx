@@ -291,7 +291,7 @@ export function WidgetsPage() {
   const appAccentName = ACCENTS.find((a) => a.id === user.accent)?.name || 'el de la app'
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-8 lg:pt-12">
+    <div className="mx-auto w-full max-w-5xl px-4 pb-24 pt-6 sm:px-8 lg:pt-12">
       <PageHeader
         section="widgets"
         title="Widgets de iOS"

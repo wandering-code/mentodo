@@ -501,7 +501,7 @@ export function GuidePage() {
   const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 sm:px-8 lg:pt-12">
+    <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-8 lg:pt-12">
       <PageHeader section="guia" eyebrow="Consúltala cuando quieras" title="Guía" subtitle="Todo lo que hace Mentodo, por partes. Busca algo concreto o salta a una sección." />
 
       <div className="entra relative mt-5" style={{ '--entra-espera': '100ms' }}>

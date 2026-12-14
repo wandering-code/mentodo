@@ -163,7 +163,7 @@ export function TodayPage() {
   )
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
+    <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
       <PageHeader section="hoy" eyebrow={fmt(new Date(), "EEEE, d 'de' MMMM")} title="Hoy" />
 
       {/* Resumen del día en el color de la sección, como la portada de los

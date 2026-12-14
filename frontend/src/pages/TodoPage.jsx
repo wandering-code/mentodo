@@ -99,7 +99,7 @@ export function TodoPage() {
   const todayTotal = todayDone + groups.today.length + groups.overdue.length
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
+    <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
       <PageHeader
         section="todo"
         eyebrow={fmt(new Date(), "EEEE, d 'de' MMMM")}
