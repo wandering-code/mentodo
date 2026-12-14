@@ -495,6 +495,19 @@ function BlockCard({ highlight, children }) {
   )
 }
 
+/* Cifra de un resumen en una pastilla («3 atrasadas»), sobre los recuadros de
+   color de Hoy y To Do */
+export function StatPill({ n, label, danger }) {
+  return (
+    <span
+      className={cx('inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[13px]', danger ? 'text-danger' : 'text-muted')}
+      style={{ background: danger ? 'color-mix(in oklab, var(--danger) 14%, var(--surface))' : 'color-mix(in oklab, var(--surface) 70%, transparent)' }}
+    >
+      <span className={cx('font-semibold tabular-nums', !danger && 'text-ink')}>{n}</span> {label}
+    </span>
+  )
+}
+
 /* Icono de una sección en su cuadradito de color (lib/sections.js) */
 export function SectionIcon({ section, size = 22, className }) {
   const sec = SECTIONS[section]

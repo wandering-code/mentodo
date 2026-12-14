@@ -8,7 +8,7 @@ import { fmt } from '../lib/dates'
 import { linkBadges } from '../lib/links'
 import { deadlineOf } from '../lib/deadline'
 import { CardRow } from '../components/CardRow'
-import { Block, cx } from '../components/ui'
+import { Block, StatPill, cx } from '../components/ui'
 import { isInactive } from '../lib/cards'
 import { HoursToday } from '../components/HoursToday'
 import { PageHeader } from '../components/PageHeader'
@@ -34,18 +34,6 @@ function priorityRank(s, card) {
 }
 
 const HOY = colorHex(SECTIONS.hoy.color)
-
-/* Cifra del resumen en una pastilla («3 atrasadas») */
-function Stat({ n, label, danger }) {
-  return (
-    <span
-      className={cx('inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[13px]', danger ? 'text-danger' : 'text-muted')}
-      style={{ background: danger ? 'color-mix(in oklab, var(--danger) 14%, var(--surface))' : 'color-mix(in oklab, var(--surface) 70%, transparent)' }}
-    >
-      <span className={cx('font-semibold tabular-nums', !danger && 'text-ink')}>{n}</span> {label}
-    </span>
-  )
-}
 
 /* Control segmentado sobre el recuadro de color: la opción elegida en relieve;
    pulsarla otra vez la quita */
@@ -174,10 +162,10 @@ export function TodayPage() {
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-1.5">
-              {counts.overdue > 0 && <Stat n={counts.overdue} label={counts.overdue === 1 ? 'atrasada' : 'atrasadas'} danger />}
-              {counts.today > 0 && <Stat n={counts.today} label="para hoy" />}
-              {counts.todo > 0 && <Stat n={counts.todo} label="de To Do" />}
-              {plan.blocked.length > 0 && <Stat n={plan.blocked.length} label="esperando" />}
+              {counts.overdue > 0 && <StatPill n={counts.overdue} label={counts.overdue === 1 ? 'atrasada' : 'atrasadas'} danger />}
+              {counts.today > 0 && <StatPill n={counts.today} label="para hoy" />}
+              {counts.todo > 0 && <StatPill n={counts.todo} label="de To Do" />}
+              {plan.blocked.length > 0 && <StatPill n={plan.blocked.length} label="esperando" />}
               {planned > 0 && <span className="ml-1 text-[13px] text-muted">{fmtMin(planned)} estimadas por delante</span>}
             </div>
             <div className="mt-3.5 flex items-center gap-3">

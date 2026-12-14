@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { addDays, endOfDay, isBefore, isToday, startOfDay } from 'date-fns'
-import { CircleCheckBig, Plus, SlidersHorizontal } from 'lucide-react'
+import { CircleCheckBig, Plus, SlidersHorizontal, X } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { deadlineOf } from '../lib/deadline'
 import { useCardNav } from '../lib/nav'
 import { fmt } from '../lib/dates'
 import { CardRow } from '../components/CardRow'
-import { Block, Divider, MenuItem, MenuLabel, Popover, cx, usePopover } from '../components/ui'
+import { Block, StatPill, Divider, MenuItem, MenuLabel, Popover, cx, usePopover } from '../components/ui'
 import { isInactive } from '../lib/cards'
 import { PageHeader } from '../components/PageHeader'
 
@@ -100,44 +100,77 @@ export function TodoPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
-      <PageHeader
-        section="todo"
-        eyebrow={fmt(new Date(), "EEEE, d 'de' MMMM")}
-        title={greeting(s.user?.display_name)}
-        barTitle="To Do"
-        subtitle={pending === 0
-          ? 'Nada pendiente en tu lista. Disfrútalo.'
-          : todayTotal > 0
-            ? `${todayDone} de ${todayTotal} para hoy hechas · ${pending} pendientes en total`
-            : `${pending} pendientes, ninguna para hoy`}
-      />
+      <PageHeader section="todo" eyebrow={fmt(new Date(), "EEEE, d 'de' MMMM")} title={greeting(s.user?.display_name)} barTitle="To Do" />
 
-      <div className="mt-6 flex items-center gap-2">
-        <form onSubmit={add} className="flex h-11 flex-1 items-center gap-3 rounded-xl border border-line bg-surface px-3.5 shadow-soft transition-[border-color,box-shadow] focus-within:border-[color-mix(in_oklab,var(--accent)_50%,var(--line))] focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_14%,transparent)]">
-          <Plus size={17} className="text-faint" />
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Añadir a To Do…" className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint" />
-        </form>
-        <button
-          onClick={pop.toggle}
-          className={cx('grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-surface shadow-soft transition-colors hover:text-ink', selected != null ? 'text-accent' : 'text-muted')}
-          aria-label="Elegir proyectos"
-        >
-          <SlidersHorizontal size={17} />
-        </button>
-      </div>
-      {selected != null && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {[{ id: 0, icon: '📥', name: 'Bandeja' }, ...projects]
-            .filter((p) => selected.includes(p.id))
-            .map((p) => (
-              <span key={p.id} className="rounded-md bg-sunken px-2 py-0.5 text-[12.5px] text-muted">
-                {p.icon} {p.name}
-              </span>
-            ))}
+      {/* Resumen, captura y filtro de proyectos, en el color de la sección */}
+      <div className="entra mt-5 rounded-2xl p-3 sm:p-4" style={{ background: 'color-mix(in oklab, var(--accent) 12%, var(--surface))' }}>
+        <div className="flex flex-wrap items-center gap-1.5 px-0.5 pb-3">
+          {pending === 0 && todayDone === 0 ? (
+            <span className="px-0.5 text-[14px] text-muted">Nada pendiente en tu lista. Disfrútalo.</span>
+          ) : (
+            <>
+              {groups.overdue.length > 0 && <StatPill n={groups.overdue.length} label={groups.overdue.length === 1 ? 'atrasada' : 'atrasadas'} danger />}
+              {groups.today.length > 0 && <StatPill n={groups.today.length} label="para hoy" />}
+              <StatPill n={pending} label={pending === 1 ? 'pendiente en total' : 'pendientes en total'} />
+            </>
+          )}
         </div>
-      )}
+        {todayTotal > 0 && (
+          <div className="mb-3.5 flex items-center gap-3 px-0.5">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--surface)_65%,transparent)]">
+              <div
+                className="h-full origin-left rounded-full bg-accent"
+                style={{ transform: `scaleX(${todayDone / todayTotal})`, transition: 'transform .6s cubic-bezier(.32,.72,0,1)' }}
+              />
+            </div>
+            <span className="text-[12.5px] leading-5 tabular-nums text-muted">
+              <span className="font-semibold text-ink">{todayDone}</span> de {todayTotal} de hoy hechas
+            </span>
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <form onSubmit={add} className="flex h-11 flex-1 items-center gap-3 rounded-xl bg-surface px-3.5 shadow-soft transition-shadow focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_16%,transparent)]">
+            <Plus size={17} className="text-faint" />
+            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Añadir a To Do…" className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint" />
+          </form>
+          <button
+            onClick={pop.toggle}
+            className={cx('flex h-11 shrink-0 items-center gap-2 rounded-xl bg-surface px-3 text-[13px] font-medium shadow-soft transition-colors hover:text-ink', selected != null ? 'text-accent' : 'text-muted')}
+            aria-label="Elegir proyectos"
+          >
+            <SlidersHorizontal size={16} />
+            <span className="max-sm:hidden">{selected == null ? 'Todos los proyectos' : `${selected.length} ${selected.length === 1 ? 'proyecto' : 'proyectos'}`}</span>
+            {selected != null && <span className="sm:hidden tabular-nums">{selected.length}</span>}
+          </button>
+        </div>
+        {selected != null && (() => {
+          // Se enseña la lista más corta: los elegidos, o los ocultos si son menos
+          const all = [{ id: 0, icon: '📥', name: 'Bandeja' }, ...projects]
+          const hidden = all.filter((p) => !selected.includes(p.id))
+          const showHidden = hidden.length < all.length - hidden.length
+          const list = showHidden ? hidden : all.filter((p) => selected.includes(p.id))
+          return (
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+              <span className="px-0.5 text-[12.5px] text-muted">{showHidden ? 'Ocultos:' : 'Solo:'}</span>
+              {list.map((p) => (
+                <span key={p.id} className={cx('inline-flex h-7 items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--surface)_70%,transparent)] pl-2.5 pr-1 text-[12.5px]', showHidden ? 'text-faint' : 'text-muted')}>
+                  {p.icon} <span className={cx(showHidden && 'line-through decoration-[var(--faint)]')}>{p.name}</span>
+                  <button
+                    onClick={() => toggleProject(p.id)}
+                    aria-label={showHidden ? `Mostrar ${p.name}` : `Quitar ${p.name}`}
+                    title={showHidden ? 'Volver a mostrar' : 'Quitar'}
+                    className="grid size-5 place-items-center rounded-full text-faint hover:bg-hover hover:text-ink"
+                  >
+                    <X size={12} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )
+        })()}
+      </div>
 
-      <div className="mt-6">
+      <div className="mt-2">
         <Section title="Atrasadas" tone="text-danger" cards={groups.overdue} onOpen={openCard} />
         <Section title="Hoy" tone="text-accent" cards={groups.today} onOpen={openCard} />
         <Section title="Próximos 7 días" cards={groups.week} onOpen={openCard} />
