@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { ArrowDown, ArrowUp, Plus } from 'lucide-react'
 import { useStore } from '../lib/store'
@@ -13,7 +13,7 @@ function HeaderCell({ field, children, view, className }) {
   const updateView = useStore((s) => s.updateView)
   if (!field)
     return (
-      <th className={cx('h-10 border-b border-line bg-[color-mix(in_oklab,var(--ink)_3%,var(--bg))] px-3 text-left text-[12.5px] font-semibold text-faint first:rounded-tl-xl last:rounded-tr-xl', className)}>
+      <th className={cx('h-10 border-b border-line bg-[color-mix(in_oklab,var(--ink)_3%,var(--bg))] px-3 text-left text-[12.5px] font-semibold text-faint first:rounded-tl-xl last:rounded-tr-xl relative z-[8] will-change-transform', className)}>
         <span className="inline-flex items-center gap-1 whitespace-nowrap">{children}</span>
       </th>
     )
@@ -24,7 +24,7 @@ function HeaderCell({ field, children, view, className }) {
     updateView(view.id, { config: { ...view.config, sort: next ? [{ field, dir: next }] : [] } })
   }
   return (
-    <th className={cx('h-10 border-b border-line bg-[color-mix(in_oklab,var(--ink)_3%,var(--bg))] px-3 text-left text-[12.5px] font-semibold text-faint first:rounded-tl-xl last:rounded-tr-xl', className)}>
+    <th className={cx('h-10 border-b border-line bg-[color-mix(in_oklab,var(--ink)_3%,var(--bg))] px-3 text-left text-[12.5px] font-semibold text-faint first:rounded-tl-xl last:rounded-tr-xl relative z-[8] will-change-transform', className)}>
       <button onClick={cycle} className="inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-ink">
         {children}
         {current === 'asc' && <ArrowUp size={12} className="text-accent" />}
@@ -78,6 +78,40 @@ export function TableView({ project, view, cards, onOpen }) {
   const sorted = useMemo(() => sortCards(cards, view.config.sort, s), [cards, view.config.sort, s.labels, s.fields]) // eslint-disable-line react-hooks/exhaustive-deps
   const [draft, setDraft] = useState('')
 
+  // Cabecera fija al hacer scroll: se desplaza con transform en vez de
+  // sticky, porque el scroll horizontal de la tabla (no cabe a lo ancho con
+  // el menú abierto, ni en el móvil) anula el sticky. Se queda bajo las
+  // pestañas y la barra de herramientas del proyecto, que también son fijas.
+  const tableRef = useRef(null)
+  useLayoutEffect(() => {
+    const table = tableRef.current
+    const root = document.getElementById('scroller')
+    if (!table || !root) return
+    let raf = 0
+    const place = () => {
+      raf = 0
+      const head = table.tHead
+      if (!head) return
+      const bars = [...root.querySelectorAll('[data-sticky-bar]')].reduce((m, el) => Math.max(m, el.getBoundingClientRect().bottom), root.getBoundingClientRect().top)
+      const top = table.getBoundingClientRect().top
+      const max = table.offsetHeight - head.offsetHeight - 40
+      const y = Math.max(0, Math.min(max, bars - top))
+      for (const th of head.rows[0]?.cells || []) th.style.transform = y ? `translateY(${y}px)` : ''
+      head.toggleAttribute('data-floating', y > 0)
+    }
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(place)
+    }
+    place()
+    root.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      root.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      cancelAnimationFrame(raf)
+    }
+  }, [])
+
   const add = async (e) => {
     e.preventDefault()
     if (!draft.trim()) return
@@ -87,7 +121,10 @@ export function TableView({ project, view, cards, onOpen }) {
 
   return (
     <div className="overflow-x-auto px-4 pb-16 sm:px-8">
-      <table className="w-full min-w-[720px] border-separate border-spacing-0 overflow-hidden rounded-xl border border-line bg-surface shadow-soft [&_tbody_tr:last-child_td]:border-b-0">
+      <table
+        ref={tableRef}
+        className="w-full min-w-[720px] border-separate border-spacing-0 rounded-xl border border-line bg-surface shadow-soft [&_tbody_tr:last-child_td]:border-b-0 [&_tbody_tr:last-child_td:first-child]:rounded-bl-xl [&_tbody_tr:last-child_td:last-child]:rounded-br-xl [&_thead[data-floating]_th]:rounded-none [&_thead[data-floating]_th]:shadow-[0_1px_0_var(--line),0_4px_10px_-6px_rgb(0_0_0/0.18)]"
+      >
         <thead>
           <tr>
             <HeaderCell field="title" view={view} className="w-[34%] min-w-60">
