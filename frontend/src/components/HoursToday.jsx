@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { ChevronRight, Clock, LogIn } from 'lucide-react'
+import { ChevronRight, LogIn } from 'lucide-react'
+import { SectionIcon } from './ui'
+import { colorHex } from '../lib/palette'
+import { SECTIONS } from '../lib/sections'
 import { useStore } from '../lib/store'
 import { dayKey, dayOf, dayStatus, extraOf, fmtDelta, entriesByDay, fmtH, fmtSpan, hoursOn, hoursSettings, quantize, toHM, useHolidays, weekOf } from '../lib/hours'
+
+const NARANJA = colorHex(SECTIONS.horas.color)
 
 /* Recuadro del parte de horas arriba de Hoy (si el módulo está activo y no se
    ha apagado en Ajustes → Parte de horas) */
@@ -30,10 +35,9 @@ export function HoursToday() {
   const extra = settings.today_extra ? extraOf(day, today, now) : null
 
   return (
-    <div className="entra mt-5 flex items-center gap-3 rounded-2xl border border-line bg-surface px-3.5 py-3 shadow-soft" style={{ '--entra-espera': '100ms' }}>
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-        <Clock size={17} />
-      </span>
+    // En el color de Horas, como los recuadros de resumen de cada sección
+    <div className="entra mt-3 flex items-center gap-3 rounded-2xl px-3.5 py-3" style={{ '--entra-espera': '100ms', background: `color-mix(in oklab, ${NARANJA} 12%, var(--surface))` }}>
+      <SectionIcon section="horas" size={36} />
       <div className="min-w-0 flex-1 text-[13.5px]">
         {!day.start ? (
           <span className="text-muted">Aún no has fichado la entrada</span>
@@ -46,7 +50,7 @@ export function HoursToday() {
               {f(st.imputed)} de {f(day.target_minutes)}
               {st.exit != null && !day.end && ` · sales a las ${toHM(st.exit)}${nowMin < st.exit ? ` (en ${fmtSpan(st.exit - nowMin)})` : ''}`}
               {extra && Math.abs(extra.minutes) >= 1 && (
-                <span className="font-medium" style={{ color: extra.minutes > 0 ? 'var(--tc-ambar)' : undefined }}>
+                <span className="font-semibold" style={{ color: extra.minutes > 0 ? 'var(--danger)' : undefined }}>
                   {' · '}
                   {fmtDelta(extra.minutes)} {extra.minutes > 0 ? 'de más' : 'antes de hora'}
                 </span>
@@ -60,7 +64,7 @@ export function HoursToday() {
           <LogIn size={14} /> Fichar
         </button>
       )}
-      <Link to="/horas" aria-label="Abrir Horas" className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink">
+      <Link to="/horas" aria-label="Abrir Horas" className="grid size-8 place-items-center rounded-lg text-muted hover:bg-[color-mix(in_oklab,var(--surface)_60%,transparent)] hover:text-ink">
         <ChevronRight size={17} />
       </Link>
     </div>

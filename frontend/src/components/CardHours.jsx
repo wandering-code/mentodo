@@ -52,8 +52,13 @@ export function CardHours({ card, project }) {
     <div className="mt-5">
       <div className="flex items-center gap-1.5 px-2 text-[12.5px] font-medium text-muted">
         <Clock size={13} /> Horas
-        <span className="font-normal tabular-nums text-faint">
-          · {fmtH(total, settings.format)} imputadas{est ? ` de ${fmtH(est, settings.format)} estimadas` : ''}
+        {/* Lo imputado (frente a lo estimado) en pastilla; en rojo si se pasa */}
+        <span
+          className="ml-1 inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-[12px] font-normal tabular-nums"
+          style={over ? { color: 'var(--danger)', background: 'color-mix(in oklab, var(--danger) 13%, var(--surface))' } : { background: 'color-mix(in oklab, var(--ink) 5%, transparent)' }}
+        >
+          <b className={over ? 'font-semibold' : 'font-semibold text-ink'}>{fmtH(total, settings.format)}</b>
+          {est ? ` de ${fmtH(est, settings.format)} h` : ' h imputadas'}
         </span>
         <div className="flex-1" />
         {!adding && (
@@ -63,8 +68,8 @@ export function CardHours({ card, project }) {
         )}
       </div>
       {est > 0 && (
-        <div className="mx-2 mt-1.5 h-1.5 overflow-hidden rounded-full bg-sunken">
-          <div className="h-full origin-left rounded-full" style={{ transform: `scaleX(${pct})`, background: over ? 'var(--tc-ambar)' : 'var(--accent)', transition: 'transform .45s cubic-bezier(.32,.72,0,1)' }} />
+        <div className="mx-2 mt-1.5 h-1.5 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--ink)_7%,transparent)]">
+          <div className="h-full origin-left rounded-full" style={{ transform: `scaleX(${pct})`, background: over ? 'var(--danger)' : 'var(--accent)', transition: 'transform .45s cubic-bezier(.32,.72,0,1)' }} />
         </div>
       )}
       {adding && (
@@ -106,9 +111,9 @@ export function CardHours({ card, project }) {
         <div className="mt-1">
           {list.filter((e) => s.entries[e.id]).slice(0, 6).map((e) => (
             <div key={e.id} className="group flex h-8 items-center gap-2 rounded-lg px-2 text-[13px] hover:bg-hover">
-              <span className="w-24 shrink-0 text-faint first-letter:uppercase">{fmt(dateOf(e.day), 'EEE d MMM')}</span>
+              <span className="inline-flex h-[22px] w-[6.5rem] shrink-0 items-center rounded-md bg-[color-mix(in_oklab,var(--ink)_5%,transparent)] px-1.5 text-[12px] text-muted first-letter:uppercase">{fmt(dateOf(e.day), 'EEE d MMM')}</span>
               <span className="min-w-0 flex-1 truncate text-muted">{e.task}</span>
-              <span className="tabular-nums text-ink">{fmtH(e.minutes, settings.format)}</span>
+              <span className="font-medium tabular-nums text-ink">{fmtH(e.minutes, settings.format)}</span>
               <IconButton label="Eliminar parte" size="sm" onClick={() => s.deleteEntry(e.id)} className="size-7 hover:text-danger sm:opacity-0 sm:group-hover:opacity-100">
                 <Trash2 size={13} />
               </IconButton>
