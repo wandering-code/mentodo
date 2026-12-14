@@ -6,20 +6,26 @@ import { useCardNav } from '../lib/nav'
 import { get } from '../lib/api'
 import { fmt } from '../lib/dates'
 import { CardRow } from '../components/CardRow'
-import { Button, cx, IconButton, SectionIcon } from '../components/ui'
+import { Block, Button, cx, IconButton } from '../components/ui'
+import { colorHex } from '../lib/palette'
+import { SECTIONS } from '../lib/sections'
 import { isInactive } from '../lib/cards'
 import { PageHeader } from '../components/PageHeader'
 
 const fmtMin = (m) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`)
 
+const VERDE = colorHex(SECTIONS.semana.color)
+const DAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+
+/* Cifra de la semana: losa clara sobre el recuadro de color */
 function Stat({ icon: Icon, label, value, sub, tone }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-3.5 shadow-soft">
+    <div className="rounded-xl bg-[color-mix(in_oklab,var(--surface)_72%,transparent)] px-3.5 py-3">
       <div className={cx('flex items-center gap-1.5 text-[12.5px] font-medium', tone || 'text-muted')}>
         <Icon size={14} /> {label}
       </div>
-      <div className="mt-1 text-[26px] font-semibold tabular-nums tracking-[-0.02em]">{value}</div>
-      {sub && <div className="text-[12px] text-faint">{sub}</div>}
+      <div className="mt-1 text-[26px] font-semibold leading-8 tabular-nums tracking-[-0.02em]">{value}</div>
+      <div className="h-4 text-[12px] leading-4 text-faint">{sub}</div>
     </div>
   )
 }
@@ -88,7 +94,7 @@ export function WeekPage() {
   const label = offset === 0 ? 'Esta semana' : offset === -1 ? 'La semana pasada' : `Semana del ${fmt(start, "d 'de' MMMM")}`
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
+    <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
       <PageHeader
         section="semana"
         title="Semana"
@@ -103,30 +109,50 @@ export function WeekPage() {
           </>
         }
       />
-      <p className="mt-1.5 text-[15px] text-muted">
-        {label} · {fmt(start, 'd MMM')} – {fmt(end, 'd MMM')}
-      </p>
 
       <div key={offset} className="entra" style={{ '--entra-dura': '240ms' }}>
-        <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <Stat icon={CircleCheckBig} label="Terminadas" value={data.done.length} sub={data.estimate ? `${fmtMin(data.estimate)} estimadas` : null} tone="text-accent" />
-          <Stat icon={Plus} label="Nuevas" value={data.created.length} />
-          <Stat icon={Undo2} label="Aplazadas" value={postponedCards.length} tone={postponedCards.length ? 'text-[#a67c12]' : undefined} />
-          <Stat icon={PauseCircle} label="Atascadas" value={offset === 0 ? data.stuck.length : '—'} sub={offset === 0 ? '7+ días quietas' : 'solo la actual'} tone={data.stuck.length ? 'text-danger' : undefined} />
-        </div>
+        {/* La semana de un vistazo, en el color de la sección */}
+        <div className="mt-5 rounded-2xl p-3 sm:p-4" style={{ background: `color-mix(in oklab, ${VERDE} 15%, var(--surface))` }}>
+          <p className="px-1 pb-3 text-[14px] text-muted">
+            <span className="font-semibold text-ink">{label}</span> · {fmt(start, 'd MMM')} – {fmt(end, 'd MMM')}
+          </p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Stat icon={CircleCheckBig} label="Terminadas" value={data.done.length} sub={data.estimate ? `${fmtMin(data.estimate)} estimadas` : null} tone="text-accent" />
+            <Stat icon={Plus} label="Nuevas" value={data.created.length} />
+            <Stat icon={Undo2} label="Aplazadas" value={postponedCards.length} tone={postponedCards.length ? 'text-[#a67c12]' : undefined} />
+            <Stat icon={PauseCircle} label="Atascadas" value={offset === 0 ? data.stuck.length : '—'} sub={offset === 0 ? '7+ días quietas' : 'solo la actual'} tone={data.stuck.length ? 'text-danger' : undefined} />
+          </div>
 
-        {/* Terminadas por día */}
-        <div className="mt-5 rounded-2xl border border-line bg-surface p-4 shadow-soft">
-          <div className="flex items-end gap-2">
-            {data.perDay.map((n, i) => (
-              <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
-                <span className="text-[11.5px] tabular-nums text-faint">{n || ''}</span>
-                <div className="flex h-20 w-full items-end">
-                  <div className="w-full origin-bottom rounded-md bg-accent" style={{ height: `${(n / maxDay) * 100}%`, minHeight: n ? 4 : 0, opacity: differenceInCalendarDays(addDays(start, i), new Date()) > 0 ? 0.25 : 1 }} />
+          {/* Terminadas por día: cada día en su columna, hoy resaltado y lo
+              que aún no ha llegado, atenuado */}
+          <div className="mt-2 grid grid-cols-7 gap-1.5">
+            {data.perDay.map((n, i) => {
+              const d = addDays(start, i)
+              const diff = differenceInCalendarDays(d, new Date())
+              const today = diff === 0
+              return (
+                <div
+                  key={i}
+                  className={cx('flex flex-col items-center rounded-xl px-1 pb-2 pt-1.5', diff > 0 && 'opacity-45')}
+                  style={{
+                    background: today ? 'var(--surface)' : 'color-mix(in oklab, var(--surface) 45%, transparent)',
+                    boxShadow: today ? `0 0 0 1.5px color-mix(in oklab, ${VERDE} 55%, transparent)` : undefined,
+                  }}
+                >
+                  <span className="h-4 text-[11.5px] font-medium leading-4 tabular-nums text-muted">{n || ''}</span>
+                  <div className="mt-1 flex h-16 w-full items-end justify-center">
+                    <div
+                      className="w-full max-w-7 rounded-md"
+                      style={{ height: `${(n / maxDay) * 100}%`, minHeight: n ? 4 : 0, background: VERDE, transition: 'height .5s cubic-bezier(.32,.72,0,1)' }}
+                    />
+                  </div>
+                  <span className={cx('mt-1.5 text-[11.5px] leading-4', today ? 'font-semibold text-ink' : 'text-muted')}>{DAYS[i]}</span>
+                  <span className={cx('text-[11px] leading-4 tabular-nums', today ? 'font-semibold' : 'text-faint')} style={today ? { color: `color-mix(in oklab, ${VERDE} 85%, var(--ink))` } : undefined}>
+                    {fmt(d, 'd')}
+                  </span>
                 </div>
-                <span className="text-[11.5px] text-muted">{['L', 'M', 'X', 'J', 'V', 'S', 'D'][i]}</span>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
 
@@ -147,15 +173,15 @@ export function WeekPage() {
           </div>
         )}
 
-        {Object.keys(data.byProject).length > 0 && (
-          <section className="mt-7">
-            <h2 className="mb-1 px-1 text-[12.5px] font-medium uppercase tracking-wide text-accent">Terminado</h2>
+        {data.done.length > 0 && (
+          <Block title={<span className="flex items-center gap-1.5"><CircleCheckBig size={14} /> Terminado</span>} tone="text-accent" count={data.done.length}>
             {Object.entries(data.byProject).map(([pid, list]) => {
               const p = s.projects[pid]
               return (
-                <div key={pid} className="mb-3">
-                  <div className="px-1 pb-0.5 pt-1 text-[13px] font-medium text-muted">
-                    {p ? `${p.icon} ${p.name}` : '📥 Bandeja'} · {list.length}
+                <div key={pid} className="mb-1 last:mb-0">
+                  <div className="flex items-center gap-1.5 px-2 pb-0.5 pt-1.5 text-[12.5px] font-medium text-muted">
+                    <span>{p ? p.icon : '📥'}</span> {p ? p.name : 'Bandeja'}
+                    <span className="tabular-nums text-faint">{list.length}</span>
                   </div>
                   {list.map((c) => (
                     <CardRow key={c.id} card={c} onOpen={open} />
@@ -163,34 +189,29 @@ export function WeekPage() {
                 </div>
               )
             })}
-          </section>
+          </Block>
         )}
 
         {postponedCards.length > 0 && (
-          <section className="mt-6">
-            <h2 className="mb-1 px-1 text-[12.5px] font-medium uppercase tracking-wide text-[#a67c12]">Aplazado</h2>
+          <Block title={<span className="flex items-center gap-1.5"><Undo2 size={14} /> Aplazado</span>} tone="text-[#a67c12]" count={postponedCards.length} collapsible>
             {postponedCards.map((c) => (
               <CardRow key={c.id} card={c} onOpen={open} showProject />
             ))}
-          </section>
+          </Block>
         )}
 
         {data.stuck.length > 0 && (
-          <section className="mt-6">
-            <h2 className="mb-1 flex items-center gap-1.5 px-1 text-[12.5px] font-medium uppercase tracking-wide text-danger">
-              <Hourglass size={13} /> Atascado
-            </h2>
+          <Block title={<span className="flex items-center gap-1.5"><Hourglass size={14} /> Atascado</span>} tone="text-danger" count={data.stuck.length} collapsible>
             {data.stuck.map((c) => (
               <CardRow key={c.id} card={c} onOpen={open} showProject />
             ))}
-          </section>
+          </Block>
         )}
 
         {data.quiet.length > 0 && (
-          <section className="mt-6">
-            <h2 className="mb-2 px-1 text-[12.5px] font-medium uppercase tracking-wide text-muted">Proyectos sin movimiento (14+ días)</h2>
+          <Block title="Proyectos sin movimiento (14+ días)" tone="text-muted" count={data.quiet.length} collapsible>
             {data.quiet.map((p) => (
-              <div key={p.id} className="flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-hover">
+              <div key={p.id} className="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-hover">
                 <span className="text-[18px]">{p.icon}</span>
                 <span className="min-w-0 flex-1 truncate text-[14.5px]">{p.name}</span>
                 <Button size="sm" variant="ghost" onClick={() => (s.updateProject(p.id, { archived: true }), undoToast(`«${p.name}» aparcado`, () => s.updateProject(p.id, { archived: false })))}>
@@ -198,7 +219,7 @@ export function WeekPage() {
                 </Button>
               </div>
             ))}
-          </section>
+          </Block>
         )}
 
         {data.done.length === 0 && data.created.length === 0 && postponedCards.length === 0 && (
