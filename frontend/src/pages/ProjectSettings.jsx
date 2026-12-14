@@ -15,7 +15,7 @@ import { hoursOn } from '../lib/hours'
 
 export function SettingsSection({ id, title, description, children }) {
   return (
-    <section id={id} className="scroll-mt-4 border-t border-line py-8 first:border-t-0 first:pt-2">
+    <section id={id} className="scroll-mt-4 border-t border-line py-8 first-of-type:border-t-0 first-of-type:pt-6">
       <h2 className="text-[16px] font-semibold tracking-[-0.01em]">{title}</h2>
       {description && <p className="mt-1 max-w-xl text-[13.5px] text-muted">{description}</p>}
       <div className="mt-4">{children}</div>

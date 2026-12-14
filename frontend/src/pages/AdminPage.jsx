@@ -7,8 +7,12 @@ import { toast } from 'sonner'
 import { del, get, post } from '../lib/api'
 import { useStore } from '../lib/store'
 import { Avatar } from '../components/Sidebar'
-import { Button, cx, IconButton, SectionIcon } from '../components/ui'
+import { Block, Button, cx, IconButton, SectionIcon } from '../components/ui'
 import { PageHeader } from '../components/PageHeader'
+import { colorHex } from '../lib/palette'
+import { SECTIONS } from '../lib/sections'
+
+const ROJO = colorHex(SECTIONS.admin.color)
 
 const STATUS = {
   pending: { name: 'Pendiente', cls: 'bg-[color-mix(in_oklab,#c99a1c_18%,transparent)] text-[#a67c12]' },
@@ -80,21 +84,21 @@ export function AdminPage() {
     <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-8 lg:pt-12">
       <PageHeader section="admin" title="Administración" subtitle="Las cuentas nuevas no pueden entrar hasta que las apruebes." />
       {pending.length > 0 && (
-        <>
-          <h2 className="mb-2 mt-8 text-[13px] font-medium uppercase tracking-wide text-faint">Pendientes de aprobar</h2>
+        <Block title="Pendientes de aprobar" count={pending.length} pill tint={ROJO} className="mt-8">
           <AnimatePresence>
             {pending.map((u) => (
               <Row key={u.id} u={u} />
             ))}
           </AnimatePresence>
-        </>
+        </Block>
       )}
-      <h2 className="mb-2 mt-8 text-[13px] font-medium uppercase tracking-wide text-faint">Cuentas</h2>
-      <AnimatePresence>
-        {rest.map((u) => (
-          <Row key={u.id} u={u} />
-        ))}
-      </AnimatePresence>
+      <Block title="Cuentas" count={rest.length} pill className="mt-8">
+        <AnimatePresence>
+          {rest.map((u) => (
+            <Row key={u.id} u={u} />
+          ))}
+        </AnimatePresence>
+      </Block>
     </div>
   )
 }
