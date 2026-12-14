@@ -14,7 +14,7 @@ import { colorHex } from '../lib/palette'
 
 /* Acciones rápidas al pasar el ratón (solo con ratón): pasar a mañana,
    meter o sacar de To Do, y el menú de la tarjeta */
-function RowActions({ card }) {
+function RowActions({ card, beside }) {
   const updateCard = useStore((s) => s.updateCard)
   const key = useDeadlineKey(card.project_id)
   const stop = (fn) => (e) => {
@@ -24,7 +24,8 @@ function RowActions({ card }) {
   const btn = 'inline-flex h-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-ink'
   if (card.done) return null
   return (
-    <div className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5 opacity-0 shadow-soft transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:hidden">
+    <div className={cx('pointer-events-none absolute top-1/2 flex -translate-y-1/2', beside ? 'right-full mr-1.5' : 'right-2')}>
+    <div className="pointer-events-none flex items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5 opacity-0 shadow-soft transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:hidden">
       {key === 'due' && (
         <button
           title="Pasar a mañana"
@@ -52,11 +53,14 @@ function RowActions({ card }) {
         <MoreHorizontal size={15} />
       </button>
     </div>
+    </div>
   )
 }
 
-/* Fila de tarjeta para listas (To Do, bandeja, vista lista) */
-export function CardRow({ card, onOpen, hideGroupId, showProject }) {
+/* Fila de tarjeta para listas (To Do, bandeja, vista lista). `aside`: un
+   control fijo a la derecha (en la bandeja, «Mover a…»); las acciones rápidas
+   aparecen entonces a su izquierda */
+export function CardRow({ card, onOpen, hideGroupId, showProject, aside }) {
   const labels = useStore((s) => s.labels)
   const meta = useCardMeta(card)
   const badges = badgesFromKey(useStore((s) => linkBadgesKey(s, card.id)))
@@ -91,7 +95,14 @@ export function CardRow({ card, onOpen, hideGroupId, showProject }) {
           </div>
         )}
       </div>
-      <RowActions card={card} />
+      {aside ? (
+        <div className="relative flex shrink-0 items-center self-center" onClick={(e) => e.stopPropagation()}>
+          <RowActions card={card} beside />
+          {aside}
+        </div>
+      ) : (
+        <RowActions card={card} />
+      )}
     </motion.div>
   )
 }
