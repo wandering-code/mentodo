@@ -8,6 +8,8 @@ import { ProjectPicker } from './Pickers'
 import { SortableList, SortableRow } from './Sortable'
 import { Attachments, useUploader } from './Attachments'
 import { Button, cx, Empty, IconButton, MenuItem, Popover, useIsMobile, usePopover } from './ui'
+import { colorHex } from '../lib/palette'
+import { SECTIONS } from '../lib/sections'
 
 const Editor = lazy(() => import('./Editor').then((m) => ({ default: m.Editor })))
 
@@ -22,6 +24,17 @@ export function noteText(n) {
   }
   if (n.content) walk(n.content)
   return out.join(' ')
+}
+
+const MORADO = colorHex(SECTIONS.apuntes.color)
+
+function GroupLabel({ icon: Icon, n, className, children }) {
+  return (
+    <div className={cx('flex items-center gap-1.5 px-2.5 pb-1 pt-1 text-[12px] font-semibold text-muted', className)}>
+      {Icon && <Icon size={12} />} {children}
+      <span className="font-medium tabular-nums text-faint">{n}</span>
+    </div>
+  )
 }
 
 export function notePath(n) {
@@ -92,6 +105,9 @@ export function NotesBoard({ projectId = null }) {
     return Object.values(projects).filter((p) => ids.has(p.id))
   }, [notesMap, projects])
 
+  // En Apuntes (no dentro de un proyecto) y en escritorio: lista y editor en
+  // un mismo lienzo, la lista teñida del color de la sección
+  const framed = !projectId && !mobile
   const pinned = notes.filter((n) => n.pinned)
   const others = notes.filter((n) => !n.pinned)
 
@@ -108,26 +124,42 @@ export function NotesBoard({ projectId = null }) {
 
   // Funciones de pintado (no componentes): si fueran componentes definidos
   // aquí dentro, cada render los recrearía y un arrastre en curso se perdería
-  const noteRow = (n) => (
-    <button
-      key={n.id}
-      onClick={() => open(n)}
-      className={cx('flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors active:bg-hover', current?.id === n.id && !mobile ? 'bg-hover' : 'hover:bg-hover')}
-    >
-      <span className="text-[18px] leading-none">{n.icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5">
-          <span className={cx('truncate text-[15px] font-medium sm:text-[14px]', !n.title && 'text-faint')}>{n.title || 'Sin título'}</span>
-          {n.pinned && <Pin size={12} className="shrink-0 text-accent" />}
-        </span>
-        {!projectId && (
-          <span className="mt-0.5 block truncate text-[12.5px] text-faint">
-            {n.project_id ? `${projects[n.project_id]?.icon} ${projects[n.project_id]?.name}` : 'General'}
-          </span>
+  const noteRow = (n) => {
+    const sel = current?.id === n.id && !mobile
+    const p = n.project_id ? projects[n.project_id] : null
+    const text = noteText(n).trim()
+    return (
+      <button
+        key={n.id}
+        onClick={() => open(n)}
+        className={cx(
+          'flex w-full items-start gap-3 rounded-xl px-2.5 py-2.5 text-left transition-[background-color,box-shadow] active:bg-hover',
+          sel ? 'bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.06),0_0_0_1px_var(--line)]' : 'hover:bg-[color-mix(in_oklab,var(--ink)_4%,transparent)]',
         )}
-      </span>
-    </button>
-  )
+      >
+        <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-surface text-[18px] leading-none shadow-[inset_0_0_0_1px_var(--line)]">{n.icon}</span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1.5">
+            <span className={cx('truncate text-[15px] font-medium leading-5 sm:text-[14px]', !n.title && 'text-faint')}>{n.title || 'Sin título'}</span>
+            {n.pinned && <Pin size={12} className="shrink-0 text-accent" />}
+          </span>
+          {text && <span className="mt-0.5 block truncate text-[12.5px] leading-[18px] text-muted">{text}</span>}
+          <span className="mt-1 flex items-center gap-1.5 text-[11.5px] leading-4 text-faint">
+            {!projectId &&
+              (p ? (
+                <span className="inline-flex min-w-0 items-center gap-1 truncate rounded-[5px] px-1.5 py-px" style={{ background: `color-mix(in oklab, ${colorHex(p.color)} 14%, transparent)` }}>
+                  {p.icon} <span className="truncate">{p.name}</span>
+                </span>
+              ) : (
+                <span>General</span>
+              ))}
+            {!projectId && <span>·</span>}
+            <span className="shrink-0">hace {formatDistanceToNowStrict(new Date(n.updated_at), { locale: es })}</span>
+          </span>
+        </span>
+      </button>
+    )
+  }
 
   const sortableNotes = (group) => (
     <SortableList ids={group.map((n) => n.id)} onReorder={reorder(group)} handle={false}>
@@ -142,9 +174,12 @@ export function NotesBoard({ projectId = null }) {
   )
 
   const list = (
-    <div className={cx('flex min-w-0 flex-col', !mobile && 'w-[300px] shrink-0 border-r border-line pr-3')}>
+    <div
+      className={cx('flex min-w-0 flex-col', framed ? 'w-[320px] shrink-0 border-r border-line p-3' : !mobile && 'w-[300px] shrink-0 border-r border-line pr-3')}
+      style={framed ? { background: `color-mix(in oklab, ${MORADO} 7%, var(--surface))` } : undefined}
+    >
       <div className="flex items-center gap-2">
-        <div className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-line bg-surface px-3 shadow-soft sm:h-9">
+        <div className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-line bg-surface px-3 shadow-soft transition-shadow focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_14%,transparent)] sm:h-9">
           <Search size={15} className="text-faint" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en apuntes…" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-faint sm:text-[14px]" />
         </div>
@@ -153,7 +188,7 @@ export function NotesBoard({ projectId = null }) {
         </Button>
       </div>
       {!projectId && projectsWithNotes.length > 0 && (
-        <div className="-mx-1 mt-2 flex gap-1 overflow-x-auto touch-pan-x overflow-y-hidden overscroll-x-contain px-1 pb-1 [scrollbar-width:none]">
+        <div className={cx('mt-2.5 flex gap-1', mobile ? '-mx-1 overflow-x-auto touch-pan-x overflow-y-hidden overscroll-x-contain px-1 pb-1 [scrollbar-width:none]' : 'flex-wrap')}>
           {[
             { id: 'all', name: 'Todos' },
             { id: 'general', name: 'Generales' },
@@ -162,14 +197,17 @@ export function NotesBoard({ projectId = null }) {
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
-              className={cx('h-8 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[13px] transition-colors', filter === f.id ? 'bg-accent-soft font-medium text-accent' : 'text-muted hover:bg-hover')}
+              className={cx(
+                'h-7 shrink-0 whitespace-nowrap rounded-full px-2.5 text-[12.5px] transition-[background-color,color,box-shadow]',
+                filter === f.id ? 'bg-surface font-semibold text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_1px_var(--line)]' : 'text-muted hover:bg-[color-mix(in_oklab,var(--ink)_5%,transparent)] hover:text-ink',
+              )}
             >
               {f.name}
             </button>
           ))}
         </div>
       )}
-      <div className="mt-2 flex flex-col">
+      <div className={cx('mt-2 flex flex-col', mobile && !projectId && 'rounded-2xl border border-line bg-surface p-1.5 shadow-soft')}>
         {q.trim() ? (
           // Buscando: lista filtrada, sin arrastrar (sería reordenar sobre una
           // lista incompleta)
@@ -178,9 +216,9 @@ export function NotesBoard({ projectId = null }) {
           <>
             {pinned.length > 0 && (
               <>
-                <div className="px-3 pb-1 pt-1 text-[11.5px] font-medium uppercase tracking-wide text-faint">Fijados</div>
+                <GroupLabel icon={Pin} n={pinned.length}>Fijados</GroupLabel>
                 {sortableNotes(pinned)}
-                {others.length > 0 && <div className="px-3 pb-1 pt-3 text-[11.5px] font-medium uppercase tracking-wide text-faint">Otros</div>}
+                {others.length > 0 && <GroupLabel n={others.length} className="pt-3">Otros</GroupLabel>}
               </>
             )}
             {sortableNotes(others)}
@@ -209,9 +247,9 @@ export function NotesBoard({ projectId = null }) {
   }
 
   return (
-    <div className="flex min-h-[60vh] gap-6">
+    <div className={cx('flex min-h-[60vh]', framed ? 'min-h-[70vh] overflow-hidden rounded-2xl border border-line bg-surface shadow-soft' : 'gap-6')}>
       {list}
-      <div className="min-w-0 flex-1">
+      <div className={cx('min-w-0 flex-1', framed && 'px-8 py-6')}>
         {current ? (
           <div key={current.id} className="entra mx-auto max-w-3xl" style={{ '--entra-desde': 'translateY(4px)', '--entra-dura': '200ms' }}>
             <NoteEditor note={current} />
