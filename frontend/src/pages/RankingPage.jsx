@@ -9,6 +9,10 @@ import { personHex } from '../lib/vacations'
 import { funFacts } from '../lib/funfacts'
 import { cx, IconButton, SectionIcon } from '../components/ui'
 import { PageHeader } from '../components/PageHeader'
+import { colorHex } from '../lib/palette'
+import { SECTIONS } from '../lib/sections'
+
+const ROSA = colorHex(SECTIONS.ranking.color)
 
 /* Ranking: horas de más y balance de la gente de tus equipos que usa el
    parte de horas. Lo ve cualquiera que esté en un equipo, use o no el
@@ -123,7 +127,7 @@ export function RankingPage() {
   const facts = useMemo(() => (metric === 'extra' && data ? funFacts(rows, { seed, period: data.period, offset: data.offset }) : {}), [rows, metric, data, seed])
   const max = Math.max(1, ...rows.filter((r) => r.days).map((r) => Math.abs(r.value)))
 
-  const seg = (active) => cx('h-8 rounded-lg px-3 text-[13px] transition-colors', active ? 'bg-surface font-medium text-ink shadow-soft' : 'text-muted hover:text-ink')
+  const seg = (active) => cx('h-8 rounded-lg px-3 text-[13px] transition-[background-color,color,box-shadow]', active ? 'bg-surface font-semibold text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_1px_var(--line)]' : 'text-muted hover:text-ink')
   const noTeam = data && !teams.length
 
   return (
@@ -144,15 +148,17 @@ export function RankingPage() {
         </div>
       ) : (
         <>
-          <div className="entra mt-4 flex flex-wrap items-center gap-2" style={{ '--entra-espera': '40ms' }}>
-            <div className="inline-flex rounded-xl bg-sunken p-1">
+          {/* Qué se compara y cuándo, en el color de la sección */}
+          <div className="entra mt-5 rounded-2xl p-3 sm:p-4" style={{ '--entra-espera': '40ms', background: `color-mix(in oklab, ${ROSA} 13%, var(--surface))` }}>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-xl bg-[color-mix(in_oklab,var(--surface)_55%,transparent)] p-1">
               {METRICS.map((m) => (
                 <button key={m.id} onClick={() => setMetric(m.id)} className={seg(metric === m.id)}>
                   {m.name}
                 </button>
               ))}
             </div>
-            <div className="inline-flex rounded-xl bg-sunken p-1">
+            <div className="inline-flex rounded-xl bg-[color-mix(in_oklab,var(--surface)_55%,transparent)] p-1">
               {PERIODS.map((p) => (
                 <button
                   key={p.id}
@@ -183,11 +189,11 @@ export function RankingPage() {
             )}
           </div>
 
-          <div className="entra mt-3 flex items-center gap-1" style={{ '--entra-espera': '60ms' }}>
-            <IconButton label="Anterior" onClick={() => setOffset((o) => o - 1)}>
+          <div className="mt-3 flex items-center gap-1">
+            <IconButton label="Anterior" onClick={() => setOffset((o) => o - 1)} className="bg-[color-mix(in_oklab,var(--surface)_60%,transparent)]">
               <ChevronLeft size={17} />
             </IconButton>
-            <IconButton label="Siguiente" onClick={() => setOffset((o) => Math.min(0, o + 1))} disabled={offset === 0} className={offset === 0 ? 'opacity-30' : ''}>
+            <IconButton label="Siguiente" onClick={() => setOffset((o) => Math.min(0, o + 1))} disabled={offset === 0} className={cx('bg-[color-mix(in_oklab,var(--surface)_60%,transparent)]', offset === 0 && 'opacity-30')}>
               <ChevronRight size={17} />
             </IconButton>
             <span className={cx('ml-1 text-[15px] font-medium', data?.period === 'month' && 'capitalize')}>{periodLabel(data)}</span>
@@ -196,6 +202,7 @@ export function RankingPage() {
                 Volver a hoy
               </button>
             )}
+          </div>
           </div>
 
           {error && <p className="mt-4 text-[13.5px] text-[var(--tc-rojo)]">{error}</p>}
