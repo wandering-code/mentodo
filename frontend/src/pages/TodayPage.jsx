@@ -8,10 +8,12 @@ import { fmt } from '../lib/dates'
 import { linkBadges } from '../lib/links'
 import { deadlineOf } from '../lib/deadline'
 import { CardRow } from '../components/CardRow'
-import { Block, cx, SectionIcon } from '../components/ui'
+import { Block, cx } from '../components/ui'
 import { isInactive } from '../lib/cards'
 import { HoursToday } from '../components/HoursToday'
 import { PageHeader } from '../components/PageHeader'
+import { colorHex } from '../lib/palette'
+import { SECTIONS } from '../lib/sections'
 
 const AVAIL = [2, 4, 6, 8]
 const QUICK = [10, 30, 60]
@@ -29,6 +31,42 @@ function priorityRank(s, card) {
     return labels.length ? (labels.length - 1) / 2 : 1
   }
   return 1
+}
+
+const HOY = colorHex(SECTIONS.hoy.color)
+
+/* Cifra del resumen en una pastilla («3 atrasadas») */
+function Stat({ n, label, danger }) {
+  return (
+    <span
+      className={cx('inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[13px]', danger ? 'text-danger' : 'text-muted')}
+      style={{ background: danger ? 'color-mix(in oklab, var(--danger) 14%, var(--surface))' : 'color-mix(in oklab, var(--surface) 70%, transparent)' }}
+    >
+      <span className={cx('font-semibold tabular-nums', !danger && 'text-ink')}>{n}</span> {label}
+    </span>
+  )
+}
+
+/* Control segmentado sobre el recuadro de color: la opción elegida en relieve;
+   pulsarla otra vez la quita */
+function Segmented({ options, value, onChange, label }) {
+  return (
+    <div className="inline-flex gap-0.5 rounded-lg bg-[color-mix(in_oklab,var(--surface)_55%,transparent)] p-0.5">
+      {options.map((o) => (
+        <button
+          key={o}
+          onClick={() => onChange(o)}
+          aria-pressed={value === o}
+          className={cx(
+            'h-7 min-w-9 rounded-md px-2 text-[12.5px] tabular-nums transition-[background-color,color,box-shadow]',
+            value === o ? 'bg-surface font-semibold text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_1px_var(--line)]' : 'text-muted hover:text-ink',
+          )}
+        >
+          {label(o)}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 function readAvail(userId) {
@@ -107,6 +145,10 @@ export function TodayPage() {
     return out
   }, [plan.ready, availMin])
   const doneN = plan.doneToday.length
+  const counts = useMemo(() => {
+    const all = [...plan.ready, ...plan.blocked]
+    return { overdue: all.filter((x) => x.urgency === 0).length, today: all.filter((x) => x.urgency === 1).length, todo: all.filter((x) => x.urgency === 2).length }
+  }, [plan])
   const totalN = doneN + plan.ready.length + plan.blocked.length
 
   const rowList = (list) => (
@@ -122,54 +164,69 @@ export function TodayPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-8 lg:pt-12">
-      <PageHeader
-        section="hoy"
-        eyebrow={fmt(new Date(), "EEEE, d 'de' MMMM")}
-        title="Hoy"
-        subtitle={totalN === 0
-          ? 'Nada para hoy. Buen momento para adelantar algo o descansar.'
-          : `${doneN} de ${totalN} hechas${planned ? ` · ${fmtMin(planned)} estimadas por delante` : ''}`}
-      />
+      <PageHeader section="hoy" eyebrow={fmt(new Date(), "EEEE, d 'de' MMMM")} title="Hoy" />
+
+      {/* Resumen del día en el color de la sección, como la portada de los
+          proyectos: qué hay, cuánto va hecho y el tiempo que se tiene */}
+      <div className="entra mt-5 rounded-2xl px-4 py-4 sm:px-5" style={{ background: `color-mix(in oklab, ${HOY} 17%, var(--surface))` }}>
+        {totalN === 0 ? (
+          <p className="text-[15px] text-muted">Nada para hoy. Buen momento para adelantar algo o descansar.</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {counts.overdue > 0 && <Stat n={counts.overdue} label={counts.overdue === 1 ? 'atrasada' : 'atrasadas'} danger />}
+              {counts.today > 0 && <Stat n={counts.today} label="para hoy" />}
+              {counts.todo > 0 && <Stat n={counts.todo} label="de To Do" />}
+              {plan.blocked.length > 0 && <Stat n={plan.blocked.length} label="esperando" />}
+              {planned > 0 && <span className="ml-1 text-[13px] text-muted">{fmtMin(planned)} estimadas por delante</span>}
+            </div>
+            <div className="mt-3.5 flex items-center gap-3">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--surface)_65%,transparent)]">
+                <div
+                  className="h-full origin-left rounded-full"
+                  style={{ background: HOY, transform: `scaleX(${doneN / totalN})`, transition: 'transform .6s cubic-bezier(.32,.72,0,1)' }}
+                />
+              </div>
+              <span className="text-[12.5px] leading-5 tabular-nums text-muted">
+                <span className="font-semibold text-ink">{doneN}</span> de {totalN} hechas
+              </span>
+            </div>
+          </>
+        )}
+
+        {/* Tiempo disponible y «tengo X minutos» */}
+        {timeOn && (
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[color-mix(in_oklab,var(--ink)_8%,transparent)] pt-3.5">
+            <div className="flex items-center gap-2">
+              <span className="text-[13px] text-muted">Hoy tengo</span>
+              <Segmented options={AVAIL} value={avail} onChange={chooseAvail} label={(h) => `${h} h`} />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="flex items-center gap-1 text-[13px] text-muted">
+                <Timer size={14} className="text-faint" /> Solo un rato
+              </span>
+              <Segmented options={QUICK} value={quick} onChange={(m) => setQuick((q) => (q === m ? null : m))} label={(m) => (m < 60 ? `${m}′` : '1 h')} />
+            </div>
+          </div>
+        )}
+        {availMin != null && (
+          <div className="mt-3">
+            <div className="h-1.5 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--surface)_65%,transparent)]">
+              <div
+                className={cx('h-full origin-left rounded-full', planned > availMin ? 'bg-danger' : 'bg-accent')}
+                style={{ transform: `scaleX(${Math.min(1, planned / availMin)})`, transition: 'transform .5s cubic-bezier(.32,.72,0,1)' }}
+              />
+            </div>
+            <p className={cx('mt-1.5 text-[12.5px]', planned > availMin ? 'text-danger' : 'text-muted')}>
+              {planned > availMin
+                ? `Tienes ${fmtMin(planned)} de tareas para ${fmtMin(availMin)}: lo atenuado no cabe hoy.`
+                : `${fmtMin(planned)} de ${fmtMin(availMin)}${planned < availMin ? ` · te sobran ${fmtMin(availMin - planned)}` : ''}`}
+            </p>
+          </div>
+        )}
+      </div>
 
       <HoursToday />
-
-      {/* Tiempo disponible y «tengo X minutos» */}
-      {timeOn && (
-      <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="flex items-center gap-1">
-          <span className="mr-1 text-[13px] text-muted">Hoy tengo</span>
-          {AVAIL.map((h) => (
-            <button key={h} onClick={() => chooseAvail(h)} className={cx('h-8 rounded-lg px-2.5 text-[13px] tabular-nums transition-colors', avail === h ? 'bg-accent text-accent-ink' : 'bg-sunken text-muted hover:text-ink')}>
-              {h} h
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-1">
-          <Timer size={14} className="mr-0.5 text-faint" />
-          <span className="mr-1 text-[13px] text-muted">Solo un rato:</span>
-          {QUICK.map((m) => (
-            <button key={m} onClick={() => setQuick((q) => (q === m ? null : m))} className={cx('h-8 rounded-lg px-2.5 text-[13px] tabular-nums transition-colors', quick === m ? 'bg-accent text-accent-ink' : 'bg-sunken text-muted hover:text-ink')}>
-              {m < 60 ? `${m}′` : '1 h'}
-            </button>
-          ))}
-        </div>
-      </div>
-      )}
-      {availMin != null && (
-        <div className="mt-3">
-          <div className="h-2 overflow-hidden rounded-full bg-sunken">
-            <div
-              className={cx('h-full origin-left rounded-full', planned > availMin ? 'bg-danger' : 'bg-accent')}
-              style={{ transform: `scaleX(${Math.min(1, planned / availMin)})`, transition: 'transform .5s cubic-bezier(.32,.72,0,1)' }}
-            />
-          </div>
-          <p className={cx('mt-1.5 text-[12.5px]', planned > availMin ? 'text-danger' : 'text-faint')}>
-            {planned > availMin
-              ? `Tienes ${fmtMin(planned)} de tareas para ${fmtMin(availMin)}: lo atenuado no cabe hoy.`
-              : `${fmtMin(planned)} de ${fmtMin(availMin)}${planned < availMin ? ` · te sobran ${fmtMin(availMin - planned)}` : ''}`}
-          </p>
-        </div>
-      )}
 
       {quick && ready.length === 0 && <p className="mt-8 text-center text-[14px] text-faint">Nada de {fmtMin(quick)} o menos con estimación. Pon estimaciones a tus tareas para usar esto.</p>}
 
