@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { addDays } from 'date-fns'
-import { ArrowRight, Check, ChevronDown, Clock, ChevronLeft, ChevronRight, Download, LogIn, Plus, RotateCcw, SlidersHorizontal, Trash2, Utensils, Wand2 } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Clock, TriangleAlert, ChevronLeft, ChevronRight, Download, LogIn, Plus, RotateCcw, SlidersHorizontal, Trash2, Utensils, Wand2 } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { useCardNav } from '../lib/nav'
 import { fmt } from '../lib/dates'
@@ -14,6 +14,8 @@ import { HoursExport } from '../components/HoursExport'
 import { HoursBreakdown } from '../components/HoursBreakdown'
 import { Block, Button, Collapse, cx, Empty, IconButton, SectionIcon } from '../components/ui'
 import { PageHeader } from '../components/PageHeader'
+import { colorHex } from '../lib/palette'
+import { SECTIONS } from '../lib/sections'
 
 /* Reloj de la página: lo que depende de la hora (trabajado, cuenta atrás) se
    recalcula cada 30 s, y a medianoche la vista salta al día nuevo */
@@ -71,9 +73,13 @@ function Stat({ label, children, sub, extra }) {
   )
 }
 
-// De más en ámbar (te has quedado); antes de hora, en neutro
+// De más en rojo (te has quedado: que se vea); antes de hora, en neutro
 const extraStyle = (m) =>
-  m > 0 ? { color: TONE.over, background: `color-mix(in oklab, ${TONE.over} 13%, transparent)` } : { color: 'var(--muted)', background: 'var(--sunken)' }
+  m > 0 ? { color: 'var(--danger)', background: 'color-mix(in oklab, var(--danger) 14%, var(--surface))' } : { color: 'var(--muted)', background: 'var(--sunken)' }
+
+// A partir de cuánto (minutos de más en la semana) sale el aviso en rojo
+const EXTRA_ALERT = 60
+const NARANJA = colorHex(SECTIONS.horas.color)
 
 /* Duración editable en el formato del usuario; se guarda al salir del campo */
 function DurationField({ minutes, onCommit, style, step, min = 0, className, label }) {
@@ -124,13 +130,14 @@ function WeekStrip({ keys, viewKey, today, onPick, workdays, byDay, settings, ho
             key={k}
             onClick={() => onPick(k)}
             className={cx(
-              'relative flex flex-col items-center gap-1 rounded-xl border px-0.5 pb-2 pt-1.5 transition-[background-color,border-color,box-shadow] duration-150',
-              active ? 'border-[color-mix(in_oklab,var(--accent)_40%,var(--line))] bg-surface shadow-soft' : 'border-transparent hover:bg-hover',
+              'relative flex flex-col items-center gap-1 rounded-xl px-0.5 pb-2 pt-1.5 transition-[background-color,box-shadow] duration-150',
+              active ? 'bg-surface shadow-soft' : 'bg-[color-mix(in_oklab,var(--surface)_45%,transparent)] hover:bg-[color-mix(in_oklab,var(--surface)_75%,transparent)]',
             )}
+            style={active ? { boxShadow: `0 0 0 1.5px color-mix(in oklab, ${NARANJA} 55%, transparent), var(--shadow)` } : undefined}
           >
-            <span className={cx('text-[11.5px] font-medium', active ? 'text-accent' : 'text-faint')}>{WEEKDAYS_SHORT[i]}</span>
+            <span className={cx('text-[11.5px] font-medium', active ? 'text-ink' : 'text-faint')}>{WEEKDAYS_SHORT[i]}</span>
             <span className={cx('text-[16px] font-semibold tabular-nums leading-none', off && !imp ? 'text-faint' : 'text-ink')}>{Number(k.slice(8))}</span>
-            <span className="mt-0.5 h-1 w-[70%] overflow-hidden rounded-full bg-sunken">
+            <span className="mt-0.5 h-1 w-[70%] overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--ink)_8%,transparent)]">
               <span
                 className="block h-full origin-left rounded-full"
                 style={{ transform: `scaleX(${frac})`, background: over ? TONE.over : full ? TONE.full : 'var(--accent)', transition: 'transform .45s cubic-bezier(.32,.72,0,1)' }}
@@ -427,8 +434,8 @@ export function HoursPage() {
         }
       />
 
-      {/* Semana */}
-      <div className="entra mt-5" style={{ '--entra-espera': '80ms' }}>
+      {/* Semana, en el color de la sección */}
+      <div className="entra mt-5 rounded-2xl p-2.5 sm:p-3" style={{ '--entra-espera': '80ms', background: `color-mix(in oklab, ${NARANJA} 13%, var(--surface))` }}>
         <div className="mb-2 flex flex-wrap items-center gap-x-1 gap-y-1.5">
           <div className="flex items-center gap-1">
           <IconButton label="Semana anterior" onClick={() => moveWeek(-1)}>
@@ -481,6 +488,25 @@ export function HoursPage() {
           <HoursBreakdown keys={keys} viewKey={viewKey} style={style} settings={settings} onPick={setViewKey} />
         </Collapse>
       </div>
+
+      {/* Horas de más acumuladas en la semana: aviso en rojo, bien visible */}
+      {weekExtraMin != null && weekExtraMin >= EXTRA_ALERT && (
+        <div
+          role="alert"
+          className="entra mt-3 flex items-start gap-3 rounded-2xl border px-4 py-3"
+          style={{ borderColor: 'color-mix(in oklab, var(--danger) 35%, var(--line))', background: 'color-mix(in oklab, var(--danger) 11%, var(--surface))' }}
+        >
+          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-danger text-white">
+            <TriangleAlert size={16} strokeWidth={2.3} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[15px] font-semibold text-danger">
+              {keys.includes(today) ? 'Esta semana llevas' : 'Esa semana hiciste'} {fmtDelta(weekExtraMin).replace(/^\+/, '')} de más
+            </p>
+            <p className="mt-0.5 text-[13px] text-muted">Es lo que te has quedado después de la salida prevista, sumando los días con salida real.</p>
+          </div>
+        </div>
+      )}
 
       {/* Anillo y cifras del día */}
       <section className="entra mt-4 rounded-2xl border border-line bg-surface p-4 shadow-soft sm:p-5" style={{ '--entra-espera': '120ms' }}>
