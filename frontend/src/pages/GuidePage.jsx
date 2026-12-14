@@ -9,6 +9,10 @@ import { hoursOn } from '../lib/hours'
 import { vacationsOn } from '../lib/vacations'
 import { Button, Checkbox, cx, IS_MAC, Kbd, LabelChip, SectionIcon } from '../components/ui'
 import { PageHeader } from '../components/PageHeader'
+import { colorHex } from '../lib/palette'
+import { SECTIONS as APP_SECTIONS } from '../lib/sections'
+
+const MARRON = colorHex(APP_SECTIONS.guia.color)
 
 /* Guía de uso: todo lo que hace Mentodo, consultable en cualquier momento.
    El contenido vive aquí como datos; cada sección puede llevar una pequeña
@@ -504,7 +508,9 @@ export function GuidePage() {
     <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-8 lg:pt-12">
       <PageHeader section="guia" eyebrow="Consúltala cuando quieras" title="Guía" subtitle="Todo lo que hace Mentodo, por partes. Busca algo concreto o salta a una sección." />
 
-      <div className="entra relative mt-5" style={{ '--entra-espera': '100ms' }}>
+      {/* Buscador e índice en un recuadro del color de la sección */}
+      <div className="entra mt-5 rounded-2xl p-3 sm:p-4" style={{ '--entra-espera': '100ms', background: `color-mix(in oklab, ${MARRON} 12%, var(--surface))` }}>
+      <div className="relative">
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
         <input
           value={q}
@@ -520,12 +526,12 @@ export function GuidePage() {
       </div>
 
       {!q && (
-        <nav className="entra mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-3" style={{ '--entra-espera': '120ms' }}>
+        <nav className="mt-3 grid grid-cols-2 gap-1 sm:grid-cols-3">
           {SECTIONS.map((s) => {
             const Icon = s.icon
             return (
-              <button key={s.id} onClick={() => go(s.id)} className="flex items-center gap-2 rounded-xl border border-transparent px-2.5 py-2 text-left text-[13.5px] text-muted transition-colors hover:border-line hover:bg-surface hover:text-ink">
-                <Icon size={15} className="shrink-0 text-faint" />
+              <button key={s.id} onClick={() => go(s.id)} className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13.5px] text-muted transition-colors hover:bg-surface hover:text-ink hover:shadow-soft">
+                <Icon size={15} className="shrink-0 opacity-70" />
                 <span className="truncate">{s.title}</span>
                 {s.module && <span className="ml-auto size-1.5 shrink-0 rounded-full" style={{ background: onOf(s) ? 'var(--accent)' : 'var(--faint)' }} />}
               </button>
@@ -533,6 +539,7 @@ export function GuidePage() {
           })}
         </nav>
       )}
+      </div>
 
       <div className="mt-6 flex flex-col gap-4">
         {shown.map((sec, i) => (
