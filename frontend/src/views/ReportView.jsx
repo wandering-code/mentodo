@@ -7,6 +7,7 @@ import { groupLabels, projectGroups } from '../lib/cards'
 import { buildReport, dayKey, propDate, toCsv } from '../lib/workdays'
 import { projectProps } from '../lib/props'
 import { Button, cx, Divider, Empty, IconButton, LabelChip, MenuLabel, Popover, usePopover } from '../components/ui'
+import { projectColor } from '../lib/palette'
 
 const holidayCache = {}
 
@@ -54,6 +55,7 @@ function parseExtra(text) {
 }
 
 const nf = (n) => String(n).replace('.', ',')
+const MONTHS = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 
 export function ReportView({ project, view, onOpen }) {
   const s = useStore()
@@ -86,6 +88,13 @@ export function ReportView({ project, view, onOpen }) {
     return Object.entries(m).sort(([a], [b]) => a.localeCompare(b))
   }, [yearRows])
   const yearTotal = yearRows.reduce((a, r) => a + r.days, 0)
+  const monthTotals = useMemo(() => {
+    const t = Array(12).fill(0)
+    for (const r of yearRows) t[Number(r.month.slice(5, 7)) - 1] += r.days
+    return t
+  }, [yearRows])
+  const maxMonth = Math.max(1, ...monthTotals)
+  const pc = projectColor(project)
 
   const adjust = (row, delta) => {
     const next = Math.max(0, Math.round((row.days + delta) * 2) / 2)
@@ -111,19 +120,21 @@ export function ReportView({ project, view, onOpen }) {
   const configured = chosen.length > 0 && cfg.start
 
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-16 sm:px-8">
-      {/* Qué se cuenta */}
+    <div className="mx-auto w-full max-w-4xl px-4 pb-16 sm:px-8">
+      {/* Qué se cuenta: una línea discreta; al tocarla, la configuración */}
       <button
         onClick={conf.toggle}
-        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-left text-[13.5px] shadow-soft transition-colors hover:border-[color-mix(in_oklab,var(--ink)_14%,var(--line))]"
+        className="group mt-4 flex w-full flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-xl px-3 py-2 text-left text-[13px] transition-colors hover:bg-[color-mix(in_oklab,var(--ink)_4%,transparent)]"
       >
-        <Settings2 size={15} className="text-faint" />
         <span className="text-muted">Cuenta</span>
         {chosen.length ? chosen.map((l) => <LabelChip key={l.id} label={l} size="sm" />) : <span className="text-faint">elige etiqueta…</span>}
         <span className="text-muted">
           · de <b className="font-medium text-ink">{propName(cfg.start)}</b> a <b className="font-medium text-ink">{cfg.end ? propName(cfg.end) : 'hoy'}</b>
         </span>
         <span className="text-muted">· festivos de {hol.regions[cfg.region] || cfg.region}</span>
+        <span className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-1 text-[12.5px] font-medium text-muted shadow-soft transition-colors group-hover:text-ink">
+          <Settings2 size={13} /> Configurar
+        </span>
       </button>
 
       {!configured ? (
@@ -132,23 +143,52 @@ export function ReportView({ project, view, onOpen }) {
         </Empty>
       ) : (
         <>
-          <div className="mb-2 mt-6 flex items-center gap-1">
-            <IconButton label="Año anterior" onClick={() => setYear((y) => y - 1)}>
-              <ChevronLeft size={17} />
-            </IconButton>
-            <h3 className="min-w-14 text-center text-[17px] font-semibold tabular-nums">{year}</h3>
-            <IconButton label="Año siguiente" onClick={() => setYear((y) => y + 1)}>
-              <ChevronRight size={17} />
-            </IconButton>
-            <span className="ml-2 text-[14px] text-muted">
-              <b className="font-semibold tabular-nums text-ink">{nf(yearTotal)}</b> {yearTotal === 1 ? 'jornada' : 'jornadas'}
-            </span>
-            <span className="flex-1" />
-            {yearRows.length > 0 && (
-              <Button size="sm" variant="outline" onClick={download}>
-                <Download size={14} /> CSV
-              </Button>
-            )}
+          {/* El año de un vistazo, en el color del proyecto: total y un
+              gráfico de los doce meses (el actual, resaltado) */}
+          <div className="mt-3 rounded-2xl p-3 sm:p-4" style={{ background: `color-mix(in oklab, ${pc} 15%, var(--surface))` }}>
+            <div className="flex items-center gap-1">
+              <IconButton label="Año anterior" onClick={() => setYear((y) => y - 1)} className="bg-[color-mix(in_oklab,var(--surface)_60%,transparent)]">
+                <ChevronLeft size={17} />
+              </IconButton>
+              <h3 className="min-w-14 text-center text-[17px] font-semibold tabular-nums">{year}</h3>
+              <IconButton label="Año siguiente" onClick={() => setYear((y) => y + 1)} className="bg-[color-mix(in_oklab,var(--surface)_60%,transparent)]">
+                <ChevronRight size={17} />
+              </IconButton>
+              <span className="flex-1" />
+              {yearRows.length > 0 && (
+                <Button size="sm" variant="outline" onClick={download} className="bg-surface">
+                  <Download size={14} /> CSV
+                </Button>
+              )}
+            </div>
+            <div className="mt-3 flex items-baseline gap-2 px-1">
+              <span className="text-[32px] font-semibold leading-none tabular-nums tracking-[-0.02em]">{nf(yearTotal)}</span>
+              <span className="text-[14px] text-muted">{yearTotal === 1 ? 'jornada' : 'jornadas'} en {year}</span>
+            </div>
+            <div className="mt-3 grid grid-cols-12 gap-1">
+              {monthTotals.map((n, i) => {
+                const now = new Date()
+                const current = year === now.getFullYear() && i === now.getMonth()
+                const future = year > now.getFullYear() || (year === now.getFullYear() && i > now.getMonth())
+                return (
+                  <div
+                    key={i}
+                    title={n ? `${nf(n)} ${n === 1 ? 'jornada' : 'jornadas'}` : undefined}
+                    className={cx('flex flex-col items-center rounded-lg px-0.5 pb-1.5 pt-1', future && 'opacity-45')}
+                    style={{
+                      background: current ? 'var(--surface)' : 'color-mix(in oklab, var(--surface) 45%, transparent)',
+                      boxShadow: current ? `0 0 0 1.5px color-mix(in oklab, ${pc} 55%, transparent)` : undefined,
+                    }}
+                  >
+                    <span className="h-4 text-[11px] font-medium leading-4 tabular-nums text-muted">{n ? nf(n) : ''}</span>
+                    <div className="mt-0.5 flex h-12 w-full items-end justify-center">
+                      <div className="w-full max-w-5 rounded-[4px]" style={{ height: `${(n / maxMonth) * 100}%`, minHeight: n ? 3 : 0, background: pc, transition: 'height .5s cubic-bezier(.32,.72,0,1)' }} />
+                    </div>
+                    <span className={cx('mt-1 text-[11px] leading-4', current ? 'font-semibold text-ink' : 'text-muted')}>{MONTHS[i]}</span>
+                  </div>
+                )
+              })}
+            </div>
           </div>
 
           {byMonth.length === 0 && <p className="py-10 text-center text-[14px] text-faint">Nada en {year}.</p>}
@@ -160,12 +200,12 @@ export function ReportView({ project, view, onOpen }) {
               // Cada mes es un bloque propio: se ve de un vistazo dónde acaba
               // uno y empieza el siguiente
               <section key={month} className="entra mt-4 overflow-hidden rounded-2xl border border-line bg-surface shadow-soft" style={{ '--entra-dura': '220ms' }}>
-                <div className="flex items-center gap-2 border-b border-line bg-sunken px-3 py-2.5 sm:px-4">
+                <div className="flex items-center gap-2 border-b border-line px-3 py-2.5 sm:px-4" style={{ background: `color-mix(in oklab, ${pc} 9%, var(--surface))` }}>
                   <h4 className="flex-1 text-[16px] font-semibold tracking-[-0.01em] first-letter:uppercase">
                     {fmt(mDate, 'MMMM')} <span className="font-normal text-faint">{fmt(mDate, 'yyyy')}</span>
                   </h4>
-                  <span className="rounded-lg bg-accent-soft px-2.5 py-1 text-[13px] text-accent">
-                    <b className="font-semibold tabular-nums">{nf(total)}</b> {total === 1 ? 'jornada' : 'jornadas'}
+                  <span className="inline-flex h-7 items-center gap-1 rounded-full bg-surface px-2.5 text-[13px] text-muted shadow-[inset_0_0_0_1px_var(--line)]">
+                    <b className="font-semibold tabular-nums text-ink">{nf(total)}</b> {total === 1 ? 'jornada' : 'jornadas'}
                   </span>
                 </div>
                 <div className="p-1.5 sm:p-2">
@@ -203,10 +243,12 @@ export function ReportView({ project, view, onOpen }) {
             <p className="mt-6 text-[13px] text-faint">
               {missing.length} {missing.length === 1 ? 'tarjeta no tiene' : 'tarjetas no tienen'} «{propName(cfg.start)}» y no {missing.length === 1 ? 'cuenta' : 'cuentan'}:{' '}
               {missing.slice(0, 4).map((c, i) => (
-                <button key={c.id} onClick={() => onOpen(c)} className="underline underline-offset-2 hover:text-muted">
-                  {c.title || 'Sin título'}
+                <span key={c.id}>
+                  <button onClick={() => onOpen(c)} className="underline underline-offset-2 hover:text-muted">
+                    {c.title || 'Sin título'}
+                  </button>
                   {i < Math.min(3, missing.length - 1) ? ', ' : ''}
-                </button>
+                </span>
               ))}
               {missing.length > 4 && '…'}
             </p>

@@ -26,3 +26,7 @@ export const LABEL_COLORS = [
 export const colorHex = (id) => LABEL_COLORS.find((c) => c.id === id)?.hex || ACCENTS.find((c) => c.id === id)?.hex || '#8a857b'
 
 export const PROJECT_ICONS = ['📁', '🚀', '💡', '🏠', '💼', '📚', '🎯', '🧪', '🎨', '💰', '🏋️', '✈️', '🌱', '🎮', '📷', '🛠️', '❤️', '🍳', '🎵', '🧠']
+
+// Color del proyecto, legible en claro y en oscuro (el «bosque» por defecto
+// es casi negro: en oscuro se usa el acento, que ya está aclarado)
+export const projectColor = (project) => (project.color === 'bosque' || project.color === 'grafito' ? 'var(--accent)' : colorHex(project.color))

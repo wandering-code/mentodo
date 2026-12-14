@@ -1,4 +1,4 @@
-import { colorHex } from '../lib/palette'
+import { projectColor } from '../lib/palette'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
@@ -252,9 +252,6 @@ function AutoText({ defaultValue, onCommit, className, placeholder }) {
   )
 }
 
-// Color del proyecto, legible en claro y en oscuro (el «bosque» por defecto
-// es casi negro: en oscuro se usa el acento, que ya está aclarado)
-const projectColor = (project) => (project.color === 'bosque' || project.color === 'grafito' ? 'var(--accent)' : colorHex(project.color))
 
 
 function ProjectHeader({ project, done, total, onSettings }) {

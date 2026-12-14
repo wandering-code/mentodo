@@ -448,7 +448,10 @@ export function Empty({ icon: Icon, title, children }) {
 /* Bloque de una lista (Lo principal, Después, cada mes del informe…): el
    título va fuera, ligero, con su contador, y las filas dentro de una sola
    tarjeta. Plegable si se pide; «highlight» lo marca con el tono de acento. */
-export function Block({ title, count, tone, collapsible = false, defaultOpen = true, right, children, className, highlight = false }) {
+/* `tint`: color con el que se tiñe la tarjeta del bloque (como las columnas
+   del tablero); `dashed`: borde discontinuo (el grupo «Sin …»); `pill`: el
+   contador en pastilla en vez de suelto */
+export function Block({ title, count, tone, collapsible = false, defaultOpen = true, right, children, className, highlight = false, tint, dashed = false, pill = false }) {
   const [open, setOpen] = useState(defaultOpen)
   const shownOpen = !collapsible || open
   const Head = collapsible ? 'button' : 'div'
@@ -459,7 +462,12 @@ export function Block({ title, count, tone, collapsible = false, defaultOpen = t
         className={cx('group/blk flex w-full items-center gap-2 px-1 pb-2 text-left', collapsible && 'cursor-pointer')}
       >
         <h3 className={cx('flex min-w-0 items-center gap-1.5 text-[14px] font-semibold tracking-[-0.01em]', highlight ? 'text-accent' : tone || 'text-ink')}>{title}</h3>
-        {count != null && <span className="text-[13px] font-medium tabular-nums text-faint">{count}</span>}
+        {count != null &&
+          (pill ? (
+            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[color-mix(in_oklab,var(--ink)_7%,transparent)] px-1.5 text-[11.5px] font-semibold tabular-nums text-muted">{count}</span>
+          ) : (
+            <span className="text-[13px] font-medium tabular-nums text-faint">{count}</span>
+          ))}
         {collapsible && (
           <ChevronRight
             size={14}
@@ -472,23 +480,25 @@ export function Block({ title, count, tone, collapsible = false, defaultOpen = t
       </Head>
       {collapsible ? (
         <Collapse open={open}>
-          <BlockCard highlight={highlight}>{children}</BlockCard>
+          <BlockCard highlight={highlight} tint={tint} dashed={dashed}>{children}</BlockCard>
         </Collapse>
       ) : (
-        <BlockCard highlight={highlight}>{children}</BlockCard>
+        <BlockCard highlight={highlight} tint={tint} dashed={dashed}>{children}</BlockCard>
       )}
       {!shownOpen && <div className="mx-1 border-b border-dashed border-line" />}
     </section>
   )
 }
 
-function BlockCard({ highlight, children }) {
+function BlockCard({ highlight, tint, dashed, children }) {
   return (
     <div
       className={cx(
-        'rounded-2xl border bg-surface p-1.5 shadow-soft sm:p-2',
-        highlight ? 'border-[color-mix(in_oklab,var(--accent)_35%,var(--line))] ring-4 ring-[color-mix(in_oklab,var(--accent)_7%,transparent)]' : 'border-line',
+        'rounded-2xl border p-1.5 sm:p-2',
+        dashed ? 'border-dashed border-line bg-[color-mix(in_oklab,var(--sunken)_45%,transparent)]' : 'bg-surface shadow-soft',
+        highlight ? 'border-[color-mix(in_oklab,var(--accent)_35%,var(--line))] ring-4 ring-[color-mix(in_oklab,var(--accent)_7%,transparent)]' : !dashed && 'border-line',
       )}
+      style={tint ? { background: `color-mix(in oklab, ${tint} 7%, var(--surface))`, borderColor: `color-mix(in oklab, ${tint} 18%, var(--line))` } : undefined}
     >
       {children}
     </div>
