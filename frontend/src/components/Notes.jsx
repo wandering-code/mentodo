@@ -1,15 +1,17 @@
 import { lazy, Suspense, useMemo, useRef, useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { formatDistanceToNowStrict } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { ArrowLeft, FileText, Folder, ListRestart, MoreHorizontal, Pin, PinOff, Plus, Search, Trash2 } from 'lucide-react'
+import { ArrowLeft, FileText, Folder, LayoutGrid, List, ListRestart, MoreHorizontal, Pin, PinOff, Plus, Search, Trash2, X } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { ProjectPicker } from './Pickers'
 import { SortableList, SortableRow } from './Sortable'
 import { Attachments, useUploader } from './Attachments'
-import { Button, cx, Empty, IconButton, MenuItem, Popover, useIsMobile, usePopover } from './ui'
+import { Button, cx, Empty, IconButton, MenuItem, Popover, Scrim, useDragToClose, useIsMobile, usePopover } from './ui'
 import { colorHex } from '../lib/palette'
 import { SECTIONS } from '../lib/sections'
+import { ARRIVE, css, LEAVE, useLatest, usePresence } from '../lib/layers'
 
 const Editor = lazy(() => import('./Editor').then((m) => ({ default: m.Editor })))
 
@@ -24,6 +26,40 @@ export function noteText(n) {
   }
   if (n.content) walk(n.content)
   return out.join(' ')
+}
+
+/* Las primeras líneas de un apunte, con su forma (título, casilla, viñeta,
+   código, secreto), para la vista de tarjetas */
+function notePreview(content, max = 9) {
+  const out = []
+  const textOf = (x) => {
+    const t = []
+    const w = (y) => {
+      if (y.text) t.push(y.text)
+      if (y.type === 'secret') t.push(`🔑 ${y.attrs?.label || 'Secreto'}`)
+      y.content?.forEach(w)
+    }
+    w(x)
+    return t.join('').trim()
+  }
+  const walk = (x) => {
+    if (out.length >= max) return
+    if (x.type === 'taskItem' || x.type === 'listItem') {
+      const [first, ...rest] = x.content || []
+      const text = first ? textOf(first) : ''
+      if (text) out.push({ kind: x.type === 'taskItem' ? 'task' : 'li', checked: !!x.attrs?.checked, text })
+      rest.forEach(walk)
+      return
+    }
+    if (x.type === 'heading' || x.type === 'paragraph' || x.type === 'codeBlock' || x.type === 'secret') {
+      const text = textOf(x)
+      if (text) out.push({ kind: x.type === 'heading' ? 'h' : x.type === 'codeBlock' ? 'code' : 'p', text })
+      return
+    }
+    x.content?.forEach(walk)
+  }
+  if (content) walk(content)
+  return out
 }
 
 const MORADO = colorHex(SECTIONS.apuntes.color)
@@ -60,20 +96,33 @@ function uncheckAll(content) {
   return walk(content)
 }
 
-/* Apuntes: lista + apunte abierto. scope = null (generales y de todos los
-   proyectos, con filtro) o el id de un proyecto (solo los suyos). */
+const LAYOUT_KEY = 'mentodo:notes-layout'
+const RELIEVE = 'bg-surface font-semibold text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_1px_var(--line)]'
+
+/* Apuntes: lista + apunte abierto, o tarjetas (al estilo de Keep) que se
+   abren en un panel a la derecha, como las tareas. scope = null (generales y
+   de todos los proyectos, con filtro) o el id de un proyecto (solo los suyos). */
 export function NotesBoard({ projectId = null }) {
   const notesMap = useStore((s) => s.notes)
   const projects = useStore((s) => s.projects)
   const createNote = useStore((s) => s.createNote)
   const updateNote = useStore((s) => s.updateNote)
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const mobile = useIsMobile(768)
   const nav = useNavigate()
   const loc = useLocation()
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('all') // all | general | <projectId>
+  const [layout, setLayout] = useState(() => (localStorage.getItem(LAYOUT_KEY) === 'cards' ? 'cards' : 'list'))
+  const cards = layout === 'cards'
   const openId = Number(params.get('nota')) || null
+
+  const changeLayout = (l) => {
+    setLayout(l)
+    try {
+      localStorage.setItem(LAYOUT_KEY, l)
+    } catch {}
+  }
 
   const notes = useMemo(() => {
     let list = Object.values(notesMap)
@@ -90,9 +139,21 @@ export function NotesBoard({ projectId = null }) {
   const open = (n) => {
     const p = new URLSearchParams(params)
     p.set('nota', n.id)
+    if (cards) {
+      // Tarjetas: el apunte se abre en un panel encima; cerrarlo deshace la
+      // entrada del historial (como las tareas)
+      if (openId) return nav({ pathname: loc.pathname, search: `?${p}` }, { replace: true, state: loc.state })
+      return nav({ pathname: loc.pathname, search: `?${p}` }, { state: { noteFromApp: true } })
+    }
     // En el móvil abrir es "entrar" (el gesto de volver regresa a la lista);
     // en escritorio solo cambia el panel de la derecha
     nav({ pathname: loc.pathname, search: `?${p}` }, { replace: !mobile && !!openId })
+  }
+  const closePanel = () => {
+    if (loc.state?.noteFromApp) return nav(-1)
+    const p = new URLSearchParams(params)
+    p.delete('nota')
+    nav({ pathname: loc.pathname, search: p.size ? `?${p}` : '' }, { replace: true })
   }
   const create = async () => {
     const n = await createNote({ title: '', project_id: projectId ?? (filter !== 'all' && filter !== 'general' ? Number(filter) : null) })
@@ -105,6 +166,9 @@ export function NotesBoard({ projectId = null }) {
     return Object.values(projects).filter((p) => ids.has(p.id))
   }, [notesMap, projects])
 
+  // El color del recuadro: el de la sección en Apuntes, el del proyecto dentro
+  // de un proyecto
+  const tone = projectId && projects[projectId] ? colorHex(projects[projectId].color) : MORADO
   // En Apuntes (no dentro de un proyecto) y en escritorio: lista y editor en
   // un mismo lienzo, la lista teñida del color de la sección
   const framed = !projectId && !mobile
@@ -121,6 +185,16 @@ export function NotesBoard({ projectId = null }) {
       if (n && n.position !== slots[i]) updateNote(id, { position: slots[i] })
     })
   }
+
+  const projectChip = (p) =>
+    p ? (
+      <span className="inline-flex min-w-0 items-center gap-1 truncate rounded-[5px] px-1.5 py-px" style={{ background: `color-mix(in oklab, ${colorHex(p.color)} 14%, transparent)` }}>
+        {p.icon} <span className="truncate">{p.name}</span>
+      </span>
+    ) : (
+      <span>General</span>
+    )
+  const ago = (n) => `hace ${formatDistanceToNowStrict(new Date(n.updated_at), { locale: es })}`
 
   // Funciones de pintado (no componentes): si fueran componentes definidos
   // aquí dentro, cada render los recrearía y un arrastre en curso se perdería
@@ -145,17 +219,74 @@ export function NotesBoard({ projectId = null }) {
           </span>
           {text && <span className="mt-0.5 block truncate text-[12.5px] leading-[18px] text-muted">{text}</span>}
           <span className="mt-1 flex items-center gap-1.5 text-[11.5px] leading-4 text-faint">
-            {!projectId &&
-              (p ? (
-                <span className="inline-flex min-w-0 items-center gap-1 truncate rounded-[5px] px-1.5 py-px" style={{ background: `color-mix(in oklab, ${colorHex(p.color)} 14%, transparent)` }}>
-                  {p.icon} <span className="truncate">{p.name}</span>
-                </span>
-              ) : (
-                <span>General</span>
-              ))}
+            {!projectId && projectChip(p)}
             {!projectId && <span>·</span>}
-            <span className="shrink-0">hace {formatDistanceToNowStrict(new Date(n.updated_at), { locale: es })}</span>
+            <span className="shrink-0">{ago(n)}</span>
           </span>
+        </span>
+      </button>
+    )
+  }
+
+  // Tarjeta de la vista de tarjetas: título y las primeras líneas con su forma.
+  // Los apuntes de un proyecto llevan un toque de su color (como los colores
+  // de las notas de Keep); los generales, el fondo normal
+  const noteCard = (n) => {
+    const sel = current?.id === n.id
+    const p = n.project_id ? projects[n.project_id] : null
+    const lines = notePreview(n.content)
+    const pc = p && !projectId ? colorHex(p.color) : null
+    return (
+      <button
+        key={n.id}
+        onClick={() => open(n)}
+        className={cx(
+          'mb-2.5 flex w-full break-inside-avoid flex-col rounded-2xl border p-3 sm:p-3.5 text-left shadow-soft transition-[box-shadow,transform,border-color] duration-150 active:scale-[0.985] sm:mb-3 sm:hover:-translate-y-px sm:hover:shadow-[var(--shadow-lg)]',
+          sel ? 'border-[color-mix(in_oklab,var(--accent)_55%,var(--line))] shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_16%,transparent)]' : 'border-line',
+        )}
+        style={{ background: pc ? `color-mix(in oklab, ${pc} 6%, var(--surface))` : 'var(--surface)' }}
+      >
+        <span className="flex items-start gap-2">
+          <span className="text-[17px] leading-6">{n.icon}</span>
+          <span className={cx('line-clamp-2 min-w-0 flex-1 text-[14.5px] font-semibold leading-6 tracking-[-0.01em]', !n.title && 'text-faint')}>{n.title || 'Sin título'}</span>
+          {n.pinned && <Pin size={13} className="mt-[5px] shrink-0 text-accent" />}
+        </span>
+        {lines.length > 0 && (
+          <span className="mt-1.5 flex flex-col gap-[3px] text-[13px] leading-[19px] text-muted">
+            {lines.map((l, i) =>
+              l.kind === 'task' ? (
+                <span key={i} className="flex items-start gap-1.5">
+                  <span
+                    className={cx('mt-[3px] grid size-[13px] shrink-0 place-items-center rounded-[4px] border-[1.5px]', l.checked ? 'border-[var(--accent)] bg-accent' : 'border-[var(--faint)]')}
+                  >
+                    {l.checked && (
+                      <svg viewBox="0 0 16 16" className="size-[9px]">
+                        <path d="M3.5 8.4l3 3 6-6.6" fill="none" stroke="var(--accent-ink)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    )}
+                  </span>
+                  <span className={cx('line-clamp-2 min-w-0', l.checked && 'text-faint line-through')}>{l.text}</span>
+                </span>
+              ) : l.kind === 'li' ? (
+                <span key={i} className="flex items-start gap-1.5">
+                  <span className="mt-[8px] size-[4px] shrink-0 rounded-full bg-[var(--faint)]" />
+                  <span className="line-clamp-2 min-w-0">{l.text}</span>
+                </span>
+              ) : l.kind === 'h' ? (
+                <span key={i} className="line-clamp-2 pt-0.5 font-semibold text-ink">{l.text}</span>
+              ) : l.kind === 'code' ? (
+                <span key={i} className="truncate rounded-md bg-sunken px-1.5 py-0.5 font-mono text-[11.5px]">{l.text}</span>
+              ) : (
+                <span key={i} className="line-clamp-3">{l.text}</span>
+              ),
+            )}
+          </span>
+        )}
+        {/* En el móvil (dos columnas estrechas) solo el proyecto, sin la fecha */}
+        <span className="mt-2.5 flex items-center gap-1.5 text-[11.5px] leading-4 text-faint">
+          {!projectId && projectChip(p)}
+          {!projectId && <span className="max-sm:hidden">·</span>}
+          <span className={cx('shrink-0', !projectId && 'max-sm:hidden')}>{ago(n)}</span>
         </span>
       </button>
     )
@@ -173,33 +304,65 @@ export function NotesBoard({ projectId = null }) {
     </SortableList>
   )
 
-  const list = (
-    <div
-      className={cx('flex min-w-0 flex-col', framed ? 'w-[320px] shrink-0 border-r border-line p-3' : !mobile && 'w-[300px] shrink-0 border-r border-line pr-3')}
-      style={framed ? { background: `color-mix(in oklab, ${MORADO} 7%, var(--surface))` } : undefined}
-    >
+  const empty = notes.length === 0 && (
+    <Empty icon={FileText} title={q ? 'Nada coincide' : 'Sin apuntes todavía'}>
+      {q ? 'Prueba con otras palabras.' : 'Instrucciones, referencias, cuentas… lo que no es una tarea.'}
+    </Empty>
+  )
+
+  // Buscar, vista, nuevo y filtro por proyecto, en un recuadro del color de
+  // la sección (como en Hoy, To Do, Bandeja…)
+  const filters = [
+    { id: 'all', name: 'Todos' },
+    { id: 'general', name: 'Generales' },
+    ...projectsWithNotes.map((p) => ({ id: String(p.id), name: `${p.icon} ${p.name}` })),
+  ]
+  const toolbar = (
+    <div className="entra rounded-2xl p-3 sm:p-4" style={{ '--entra-espera': '60ms', background: `color-mix(in oklab, ${tone} 12%, var(--surface))` }}>
       <div className="flex items-center gap-2">
-        <div className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-line bg-surface px-3 shadow-soft transition-shadow focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_14%,transparent)] sm:h-9">
-          <Search size={15} className="text-faint" />
+        <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-surface px-3 shadow-soft transition-shadow focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_14%,transparent)] sm:h-9">
+          <Search size={15} className="shrink-0 text-faint" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en apuntes…" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-faint sm:text-[14px]" />
+          {q && (
+            <button onClick={() => setQ('')} aria-label="Borrar búsqueda" className="-mr-1 grid size-6 shrink-0 place-items-center rounded-md text-faint hover:text-ink">
+              <X size={14} />
+            </button>
+          )}
         </div>
-        <Button variant="primary" aria-label="Nuevo apunte" title="Nuevo apunte" onClick={create} className="w-10 shrink-0 px-0! sm:w-9">
-          <Plus size={18} />
+        <div className="inline-flex shrink-0 gap-0.5 rounded-xl bg-[color-mix(in_oklab,var(--surface)_55%,transparent)] p-0.5">
+          {[
+            { id: 'list', icon: List, label: 'Lista' },
+            { id: 'cards', icon: LayoutGrid, label: 'Tarjetas' },
+          ].map((o) => (
+            <button
+              key={o.id}
+              onClick={() => changeLayout(o.id)}
+              aria-pressed={layout === o.id}
+              aria-label={`Ver en ${o.label.toLowerCase()}`}
+              title={`Ver en ${o.label.toLowerCase()}`}
+              className={cx(
+                'grid h-9 w-10 place-items-center rounded-[10px] transition-[background-color,color,box-shadow] sm:h-8 sm:w-9',
+                layout === o.id ? RELIEVE : 'text-muted hover:text-ink',
+              )}
+            >
+              <o.icon size={16} />
+            </button>
+          ))}
+        </div>
+        <Button variant="primary" aria-label="Nuevo apunte" title="Nuevo apunte" onClick={create} className="shrink-0 max-sm:w-10 max-sm:px-0!">
+          <Plus size={18} /> <span className="hidden sm:inline">Nuevo</span>
         </Button>
       </div>
       {!projectId && projectsWithNotes.length > 0 && (
-        <div className={cx('mt-2.5 flex gap-1', mobile ? '-mx-1 overflow-x-auto touch-pan-x overflow-y-hidden overscroll-x-contain px-1 pb-1 [scrollbar-width:none]' : 'flex-wrap')}>
-          {[
-            { id: 'all', name: 'Todos' },
-            { id: 'general', name: 'Generales' },
-            ...projectsWithNotes.map((p) => ({ id: String(p.id), name: `${p.icon} ${p.name}` })),
-          ].map((f) => (
+        <div className={cx('mt-2.5 flex gap-1', mobile ? '-mx-1 overflow-x-auto touch-pan-x overflow-y-hidden overscroll-x-contain px-1 pb-0.5 [scrollbar-width:none]' : 'flex-wrap')}>
+          {filters.map((f) => (
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
+              aria-pressed={filter === f.id}
               className={cx(
                 'h-7 shrink-0 whitespace-nowrap rounded-full px-2.5 text-[12.5px] transition-[background-color,color,box-shadow]',
-                filter === f.id ? 'bg-surface font-semibold text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_1px_var(--line)]' : 'text-muted hover:bg-[color-mix(in_oklab,var(--ink)_5%,transparent)] hover:text-ink',
+                filter === f.id ? RELIEVE : 'bg-[color-mix(in_oklab,var(--surface)_45%,transparent)] text-muted hover:bg-[color-mix(in_oklab,var(--surface)_75%,transparent)] hover:text-ink',
               )}
             >
               {f.name}
@@ -207,7 +370,42 @@ export function NotesBoard({ projectId = null }) {
           ))}
         </div>
       )}
-      <div className={cx('mt-2 flex flex-col', mobile && !projectId && 'rounded-2xl border border-line bg-surface p-1.5 shadow-soft')}>
+    </div>
+  )
+
+  if (cards) {
+    const grid = (group) => <div className="columns-2 gap-2.5 sm:columns-[230px] sm:gap-3">{group.map((n) => noteCard(n))}</div>
+    return (
+      <div>
+        {toolbar}
+        <div className="mt-5">
+          {q.trim() || !pinned.length ? (
+            grid(notes)
+          ) : (
+            <>
+              <GroupLabel icon={Pin} n={pinned.length} className="px-0.5">Fijados</GroupLabel>
+              <div className="mt-1">{grid(pinned)}</div>
+              {others.length > 0 && (
+                <>
+                  <GroupLabel n={others.length} className="px-0.5 pt-3">Otros</GroupLabel>
+                  <div className="mt-1">{grid(others)}</div>
+                </>
+              )}
+            </>
+          )}
+          {empty}
+        </div>
+        <NotePanel note={current} onClose={closePanel} />
+      </div>
+    )
+  }
+
+  const list = (
+    <div
+      className={cx('flex min-w-0 flex-col', framed ? 'w-[320px] shrink-0 border-r border-line p-2' : !mobile && 'w-[300px] shrink-0 border-r border-line pr-3')}
+      style={framed ? { background: `color-mix(in oklab, ${tone} 5%, var(--surface))` } : undefined}
+    >
+      <div className={cx('flex flex-col', mobile && 'rounded-2xl border border-line bg-surface p-1.5 shadow-soft')}>
         {q.trim() ? (
           // Buscando: lista filtrada, sin arrastrar (sería reordenar sobre una
           // lista incompleta)
@@ -224,11 +422,7 @@ export function NotesBoard({ projectId = null }) {
             {sortableNotes(others)}
           </>
         )}
-        {notes.length === 0 && (
-          <Empty icon={FileText} title={q ? 'Nada coincide' : 'Sin apuntes todavía'}>
-            {q ? 'Prueba con otras palabras.' : 'Instrucciones, referencias, cuentas… lo que no es una tarea.'}
-          </Empty>
-        )}
+        {empty}
       </div>
     </div>
   )
@@ -242,25 +436,88 @@ export function NotesBoard({ projectId = null }) {
         <NoteEditor note={current} />
       </div>
     ) : (
-      list
+      <div>
+        {toolbar}
+        <div className="mt-4">{list}</div>
+      </div>
     )
   }
 
   return (
-    <div className={cx('flex min-h-[60vh]', framed ? 'min-h-[70vh] overflow-hidden rounded-2xl border border-line bg-surface shadow-soft' : 'gap-6')}>
-      {list}
-      <div className={cx('min-w-0 flex-1', framed && 'px-8 py-6')}>
-        {current ? (
-          <div key={current.id} className="entra mx-auto max-w-3xl" style={{ '--entra-desde': 'translateY(4px)', '--entra-dura': '200ms' }}>
-            <NoteEditor note={current} />
-          </div>
-        ) : (
-          <Empty icon={FileText} title="Elige un apunte">
-            O crea uno nuevo con el +.
-          </Empty>
-        )}
+    <div>
+      {toolbar}
+      <div className={cx('mt-4 flex', framed ? 'min-h-[70vh] overflow-hidden rounded-2xl border border-line bg-surface shadow-soft' : 'min-h-[60vh] gap-6')}>
+        {list}
+        <div className={cx('min-w-0 flex-1', framed && 'px-8 py-6')}>
+          {current ? (
+            <div key={current.id} className="entra mx-auto max-w-3xl" style={{ '--entra-desde': 'translateY(4px)', '--entra-dura': '200ms' }}>
+              <NoteEditor note={current} />
+            </div>
+          ) : (
+            <Empty icon={FileText} title="Elige un apunte">
+              O crea uno nuevo con el +.
+            </Empty>
+          )}
+        </div>
       </div>
     </div>
+  )
+}
+
+/* Apunte abierto desde la vista de tarjetas: panel a la derecha, igual que
+   el de las tareas (hoja desde abajo en el móvil) */
+function NotePanel({ note, onClose }) {
+  const shownNote = useLatest(note)
+  const open = !!note
+  const { mounted, shown } = usePresence(open)
+  const mobile = useIsMobile()
+  const drag = useDragToClose(onClose)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  if (!mounted || !shownNote) return null
+  const t = shown ? ARRIVE : LEAVE
+  return createPortal(
+    <>
+      <Scrim shown={shown} onClick={onClose} z="z-40" />
+      <section
+        role="dialog"
+        aria-label={shownNote.title || 'Apunte'}
+        className={cx(
+          'fixed z-40 flex flex-col bg-surface shadow-float',
+          mobile ? 'inset-x-0 bottom-0 top-[max(env(safe-area-inset-top),10px)] rounded-t-[20px] border-t border-line' : 'inset-y-2 right-2 w-[min(680px,calc(100vw-16px))] rounded-2xl border border-line',
+        )}
+        style={
+          mobile
+            ? { transform: shown ? `translateY(${drag.offset}px)` : 'translateY(100%)', transition: drag.dragging ? 'none' : css(t, ['transform']), willChange: 'transform' }
+            : { transform: shown ? 'none' : 'translateX(28px)', opacity: shown ? 1 : 0, transition: css(t) }
+        }
+      >
+        <div {...(mobile ? drag.handlers : {})} className={cx('shrink-0', mobile && 'cursor-grab')}>
+          {mobile && (
+            <div className="flex justify-center pb-1 pt-2.5">
+              <div className="h-[5px] w-10 rounded-full bg-line" />
+            </div>
+          )}
+          <header className="flex items-center justify-end px-2 pt-1 sm:px-3 sm:pt-3">
+            <IconButton label="Cerrar" onClick={onClose}>
+              <X size={18} />
+            </IconButton>
+          </header>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div key={shownNote.id} className="px-5 pb-8 pt-1 sm:px-8">
+            <NoteEditor note={shownNote} />
+          </div>
+        </div>
+      </section>
+    </>,
+    document.body,
   )
 }
 
