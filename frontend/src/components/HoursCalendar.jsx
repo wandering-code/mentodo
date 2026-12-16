@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { addDays, addMonths, endOfMonth, startOfMonth, startOfWeek } from 'date-fns'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, TreePalm } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { fmt } from '../lib/dates'
 import { dateOf, dayKey, dayOf, entriesByDay, extraOf, fmtDelta, fmtH, isZero, sumMinutes, useHolidays, WEEKDAYS_SHORT } from '../lib/hours'
 import { cx, IconButton } from './ui'
+import { colorHex } from '../lib/palette'
+import { SECTIONS } from '../lib/sections'
+
+const MENTA = colorHex(SECTIONS.vacaciones.color)
 
 /* Para las casillas del calendario, lo más corto posible: +45m · +1h · +1h30 */
 const shortDelta = (min) => {
@@ -130,7 +134,7 @@ export function HoursCalendar({ viewKey, style, settings, onPick }) {
                 {Number(k.slice(8))}
               </span>
               <span className="mt-auto flex w-full flex-col gap-0.5">
-                {holidays.vac?.has(k) && balance == null && <span className="text-[11px] leading-none">🌴</span>}
+                {holidays.vac?.has(k) && balance == null && <TreePalm size={12} style={{ color: MENTA }} />}
                 {balance != null && (
                   <span
                     className="truncate text-[10.5px] font-medium tabular-nums leading-none sm:text-[11.5px]"

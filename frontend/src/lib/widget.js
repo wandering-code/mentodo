@@ -44,7 +44,7 @@ export function blockName(b, projects = {}) {
   if (b.type === 'tasks') return sourceName(b.source)
   if (b.type === 'project') {
     const p = projects[b.project_id]
-    return p ? `${p.icon} ${p.name}` : 'Un proyecto'
+    return p ? p.name : 'Un proyecto'
   }
   return CATALOG.find((c) => c.block.type === b.type)?.title || b.type
 }

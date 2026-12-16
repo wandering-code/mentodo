@@ -7,7 +7,9 @@ import { Archive, ArchiveRestore, ArrowLeft, CircleCheck, Eye, MinusCircle, EyeO
 import { undoToast, useStore } from '../lib/store'
 import { groupLabels, projectGroups } from '../lib/cards'
 import { defaultName, FIELD_KINDS, fieldIcon, hiddenInProject, projectProps } from '../lib/props'
-import { LABEL_COLORS, PROJECT_ICONS } from '../lib/palette'
+import { LABEL_COLORS, projectColor } from '../lib/palette'
+import { PROJECT_ICONS } from '../lib/icons'
+import { IconGrid, ProjectIcon } from '../components/Icons'
 import { ColorPicker } from '../components/Pickers'
 import { RulesEditor } from '../components/RulesEditor'
 import { Button, cx, IconButton, Input, Popover, spring, Toggle, usePopover } from '../components/ui'
@@ -360,17 +362,13 @@ export function ProjectSettings() {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-6 sm:px-8 lg:pt-10">
       <button onClick={() => nav(`/p/${id}`)} className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] text-muted hover:text-ink">
-        <ArrowLeft size={15} /> {project.icon} {project.name}
+        <ArrowLeft size={15} /> <ProjectIcon project={project} size={14} /> {project.name}
       </button>
       <h1 className="text-[28px] font-semibold tracking-[-0.025em]">Ajustes del proyecto</h1>
 
       <SettingsSection title="Icono">
-        <div className="grid grid-cols-10 gap-1 sm:max-w-md">
-          {PROJECT_ICONS.map((i) => (
-            <button key={i} onClick={() => s.updateProject(id, { icon: i })} className={cx('grid aspect-square place-items-center rounded-lg text-lg transition-colors', project.icon === i ? 'bg-accent-soft' : 'hover:bg-hover')}>
-              {i}
-            </button>
-          ))}
+        <div className="sm:max-w-md">
+          <IconGrid options={PROJECT_ICONS} value={project.icon} onPick={(icon) => s.updateProject(id, { icon })} cols={10} color={projectColor(project)} />
         </div>
       </SettingsSection>
 

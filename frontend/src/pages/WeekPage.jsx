@@ -11,6 +11,7 @@ import { colorHex } from '../lib/palette'
 import { SECTIONS } from '../lib/sections'
 import { isInactive } from '../lib/cards'
 import { PageHeader } from '../components/PageHeader'
+import { ProjectIcon } from '../components/Icons'
 
 const fmtMin = (m) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`)
 
@@ -180,7 +181,7 @@ export function WeekPage() {
               return (
                 <div key={pid} className="mb-1 last:mb-0">
                   <div className="flex items-center gap-1.5 px-2 pb-0.5 pt-1.5 text-[12.5px] font-medium text-muted">
-                    <span>{p ? p.icon : '📥'}</span> {p ? p.name : 'Bandeja'}
+                    <ProjectIcon project={p} size={14} /> {p ? p.name : 'Bandeja'}
                     <span className="tabular-nums text-faint">{list.length}</span>
                   </div>
                   {list.map((c) => (
@@ -212,7 +213,7 @@ export function WeekPage() {
           <Block title="Proyectos sin movimiento (14+ días)" tone="text-muted" count={data.quiet.length} collapsible>
             {data.quiet.map((p) => (
               <div key={p.id} className="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-hover">
-                <span className="text-[18px]">{p.icon}</span>
+                <ProjectIcon project={p} size={18} />
                 <span className="min-w-0 flex-1 truncate text-[14.5px]">{p.name}</span>
                 <Button size="sm" variant="ghost" onClick={() => (s.updateProject(p.id, { archived: true }), undoToast(`«${p.name}» aparcado`, () => s.updateProject(p.id, { archived: false })))}>
                   <Archive size={14} /> Aparcar

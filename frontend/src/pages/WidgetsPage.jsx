@@ -16,6 +16,7 @@ import { WidgetPreview } from '../components/WidgetPreview'
 import { Button, Collapse, cx, Input, Modal, Toggle, SectionIcon } from '../components/ui'
 import { PageHeader } from '../components/PageHeader'
 import { SECTIONS } from '../lib/sections'
+import { ProjectLabel } from '../components/Icons'
 
 /* Ajustes → Widgets de iOS. Uno o varios widgets para la pantalla de inicio
    (y la de bloqueo) del iPhone, hechos con Scriptable: aquí se crea la clave,
@@ -112,8 +113,8 @@ function ProjectPicker({ value, onChange, withInbox }) {
       <button type="button" onClick={() => onChange(null)} className={cx('h-8 rounded-full border px-3 text-[12.5px] transition-colors', !sel.length ? 'border-accent bg-accent-soft font-medium text-accent' : 'border-line text-muted hover:text-ink')}>
         Todos
       </button>
-      {withInbox && chip(0, '📥 Bandeja', sel.includes(0))}
-      {list.map((p) => chip(p.id, `${p.icon} ${p.name}`, sel.includes(p.id)))}
+      {withInbox && chip(0, <ProjectLabel project={null} size={13} />, sel.includes(0))}
+      {list.map((p) => chip(p.id, <ProjectLabel project={p} size={13} />, sel.includes(p.id)))}
     </div>
   )
 }
@@ -418,7 +419,7 @@ export function WidgetsPage() {
                                         <option value="">Elige proyecto…</option>
                                         {activeProjects.map((p) => (
                                           <option key={p.id} value={p.id}>
-                                            {p.icon} {p.name}
+                                            {p.name}
                                           </option>
                                         ))}
                                       </select>

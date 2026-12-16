@@ -10,6 +10,7 @@ import { CardRow } from '../components/CardRow'
 import { Block, StatPill, Divider, MenuItem, MenuLabel, Popover, cx, usePopover } from '../components/ui'
 import { isInactive } from '../lib/cards'
 import { PageHeader } from '../components/PageHeader'
+import { ProjectIcon } from '../components/Icons'
 
 function greeting(name) {
   const h = new Date().getHours()
@@ -145,7 +146,7 @@ export function TodoPage() {
         </div>
         {selected != null && (() => {
           // Se enseña la lista más corta: los elegidos, o los ocultos si son menos
-          const all = [{ id: 0, icon: '📥', name: 'Bandeja' }, ...projects]
+          const all = [{ id: 0, inbox: true, name: 'Bandeja' }, ...projects]
           const hidden = all.filter((p) => !selected.includes(p.id))
           const showHidden = hidden.length < all.length - hidden.length
           const list = showHidden ? hidden : all.filter((p) => selected.includes(p.id))
@@ -154,7 +155,7 @@ export function TodoPage() {
               <span className="px-0.5 text-[12.5px] text-muted">{showHidden ? 'Ocultos:' : 'Solo:'}</span>
               {list.map((p) => (
                 <span key={p.id} className={cx('inline-flex h-7 items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--surface)_70%,transparent)] pl-2.5 pr-1 text-[12.5px]', showHidden ? 'text-faint' : 'text-muted')}>
-                  {p.icon} <span className={cx(showHidden && 'line-through decoration-[var(--faint)]')}>{p.name}</span>
+                  <ProjectIcon project={p.inbox ? null : p} size={13} /> <span className={cx(showHidden && 'line-through decoration-[var(--faint)]')}>{p.name}</span>
                   <button
                     onClick={() => toggleProject(p.id)}
                     aria-label={showHidden ? `Mostrar ${p.name}` : `Quitar ${p.name}`}
@@ -191,11 +192,15 @@ export function TodoPage() {
       <Popover open={pop.open} anchor={pop.anchor} onClose={pop.close} width={260} align="end">
         <MenuLabel>Mostrar tarjetas de</MenuLabel>
         <MenuItem active={selected == null || selected.includes(0)} onClick={() => toggleProject(0)}>
-          📥 Bandeja
+          <span className="inline-flex items-center gap-2">
+            <ProjectIcon project={null} size={15} /> Bandeja
+          </span>
         </MenuItem>
         {projects.map((p) => (
           <MenuItem key={p.id} active={selected == null || selected.includes(p.id)} onClick={() => toggleProject(p.id)}>
-            <span className="mr-1">{p.icon}</span> {p.name}
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <ProjectIcon project={p} size={15} /> <span className="truncate">{p.name}</span>
+            </span>
           </MenuItem>
         ))}
         <Divider />

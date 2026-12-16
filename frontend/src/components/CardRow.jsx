@@ -11,6 +11,7 @@ import { addDays } from 'date-fns'
 import { allDayIso } from '../lib/dates'
 import { useDeadlineKey } from '../lib/deadline'
 import { colorHex } from '../lib/palette'
+import { ProjectIcon } from './Icons'
 
 /* Acciones rápidas al pasar el ratón (solo con ratón): pasar a mañana,
    meter o sacar de To Do, y el menú de la tarjeta */
@@ -153,10 +154,10 @@ function ProjectChip({ project }) {
   return (
     <span className="inline-flex h-[20px] max-w-44 items-center gap-1.5 rounded-md pr-1.5 text-[12px] text-muted">
       <span
-        className="grid size-[18px] shrink-0 place-items-center rounded-[5px] text-[10.5px] leading-none"
+        className="grid size-[18px] shrink-0 place-items-center rounded-[5px]"
         style={{ background: `color-mix(in oklab, ${c} 16%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${c} 12%, transparent)` }}
       >
-        {project.icon}
+        <ProjectIcon project={project} size={11} />
       </span>
       <span className="truncate">{project.name}</span>
     </span>

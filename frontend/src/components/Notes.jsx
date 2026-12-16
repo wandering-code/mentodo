@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { formatDistanceToNowStrict } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { ArrowLeft, FileText, Folder, LayoutGrid, List, ListRestart, MoreHorizontal, Pin, PinOff, Plus, Search, Trash2, X } from 'lucide-react'
+import { ArrowLeft, FileText, Folder, KeyRound, LayoutGrid, List, ListRestart, MoreHorizontal, Pin, PinOff, Plus, Search, Trash2, X } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { ProjectPicker } from './Pickers'
 import { SortableList, SortableRow } from './Sortable'
@@ -12,10 +12,11 @@ import { Button, cx, Empty, IconButton, MenuItem, Popover, Scrim, useDragToClose
 import { colorHex } from '../lib/palette'
 import { SECTIONS } from '../lib/sections'
 import { ARRIVE, css, LEAVE, useLatest, usePresence } from '../lib/layers'
+import { NOTE_ICONS } from '../lib/icons'
+import { IconGrid, NoteIcon, ProjectIcon } from './Icons'
 
 const Editor = lazy(() => import('./Editor').then((m) => ({ default: m.Editor })))
 
-export const NOTE_ICONS = ['📝', '📌', '🔑', '🚀', '🛠️', '📋', '🐞', '📚', '💡', '🗂️', '⚙️', '🧾', '🔗', '🗓️', '📦', '🧪']
 
 export function noteText(n) {
   const out = []
@@ -36,7 +37,7 @@ function notePreview(content, max = 9) {
     const t = []
     const w = (y) => {
       if (y.text) t.push(y.text)
-      if (y.type === 'secret') t.push(`🔑 ${y.attrs?.label || 'Secreto'}`)
+      if (y.type === 'secret') t.push(y.attrs?.label || 'Secreto')
       y.content?.forEach(w)
     }
     w(x)
@@ -53,7 +54,7 @@ function notePreview(content, max = 9) {
     }
     if (x.type === 'heading' || x.type === 'paragraph' || x.type === 'codeBlock' || x.type === 'secret') {
       const text = textOf(x)
-      if (text) out.push({ kind: x.type === 'heading' ? 'h' : x.type === 'codeBlock' ? 'code' : 'p', text })
+      if (text) out.push({ kind: x.type === 'heading' ? 'h' : x.type === 'codeBlock' ? 'code' : x.type === 'secret' ? 'secret' : 'p', text })
       return
     }
     x.content?.forEach(walk)
@@ -189,7 +190,7 @@ export function NotesBoard({ projectId = null }) {
   const projectChip = (p) =>
     p ? (
       <span className="inline-flex min-w-0 items-center gap-1 truncate rounded-[5px] px-1.5 py-px" style={{ background: `color-mix(in oklab, ${colorHex(p.color)} 14%, transparent)` }}>
-        {p.icon} <span className="truncate">{p.name}</span>
+        <ProjectIcon project={p} size={11} /> <span className="truncate">{p.name}</span>
       </span>
     ) : (
       <span>General</span>
@@ -211,7 +212,9 @@ export function NotesBoard({ projectId = null }) {
           sel ? 'bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.06),0_0_0_1px_var(--line)]' : 'hover:bg-[color-mix(in_oklab,var(--ink)_4%,transparent)]',
         )}
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-surface text-[18px] leading-none shadow-[inset_0_0_0_1px_var(--line)]">{n.icon}</span>
+        <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-surface shadow-[inset_0_0_0_1px_var(--line)]">
+          <NoteIcon note={n} size={17} />
+        </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className={cx('truncate text-[15px] font-medium leading-5 sm:text-[14px]', !n.title && 'text-faint')}>{n.title || 'Sin título'}</span>
@@ -247,7 +250,7 @@ export function NotesBoard({ projectId = null }) {
         style={{ background: pc ? `color-mix(in oklab, ${pc} 6%, var(--surface))` : 'var(--surface)' }}
       >
         <span className="flex items-start gap-2">
-          <span className="text-[17px] leading-6">{n.icon}</span>
+          <NoteIcon note={n} size={16} className="mt-1" />
           <span className={cx('line-clamp-2 min-w-0 flex-1 text-[14.5px] font-semibold leading-6 tracking-[-0.01em]', !n.title && 'text-faint')}>{n.title || 'Sin título'}</span>
           {n.pinned && <Pin size={13} className="mt-[5px] shrink-0 text-accent" />}
         </span>
@@ -274,6 +277,12 @@ export function NotesBoard({ projectId = null }) {
                 </span>
               ) : l.kind === 'h' ? (
                 <span key={i} className="line-clamp-2 pt-0.5 font-semibold text-ink">{l.text}</span>
+              ) : l.kind === 'secret' ? (
+                <span key={i} className="flex items-center gap-1.5">
+                  <KeyRound size={12} className="shrink-0 text-faint" />
+                  <span className="truncate">{l.text}</span>
+                  <span className="tracking-[0.15em] text-faint">••••</span>
+                </span>
               ) : l.kind === 'code' ? (
                 <span key={i} className="truncate rounded-md bg-sunken px-1.5 py-0.5 font-mono text-[11.5px]">{l.text}</span>
               ) : (
@@ -315,7 +324,14 @@ export function NotesBoard({ projectId = null }) {
   const filters = [
     { id: 'all', name: 'Todos' },
     { id: 'general', name: 'Generales' },
-    ...projectsWithNotes.map((p) => ({ id: String(p.id), name: `${p.icon} ${p.name}` })),
+    ...projectsWithNotes.map((p) => ({
+      id: String(p.id),
+      name: (
+        <span className="inline-flex items-center gap-1">
+          <ProjectIcon project={p} size={12} /> {p.name}
+        </span>
+      ),
+    })),
   ]
   const toolbar = (
     <div className="entra rounded-2xl p-3 sm:p-4" style={{ '--entra-espera': '60ms', background: `color-mix(in oklab, ${tone} 12%, var(--surface))` }}>
@@ -402,8 +418,10 @@ export function NotesBoard({ projectId = null }) {
 
   const list = (
     <div
-      className={cx('flex min-w-0 flex-col', framed ? 'w-[320px] shrink-0 border-r border-line p-2' : !mobile && 'w-[300px] shrink-0 border-r border-line pr-3')}
-      style={framed ? { background: `color-mix(in oklab, ${tone} 5%, var(--surface))` } : undefined}
+      className={cx('flex min-w-0 flex-col', framed ? 'w-[320px] shrink-0 border-r p-2' : !mobile && 'w-[300px] shrink-0 border-r border-line pr-3')}
+      // La lista, teñida del color de la sección y con un borde de ese tono:
+      // se distingue de un vistazo de la hoja donde se lee el apunte
+      style={framed ? { background: `color-mix(in oklab, ${tone} 10%, var(--surface))`, borderColor: `color-mix(in oklab, ${tone} 28%, var(--line))` } : undefined}
     >
       <div className={cx('flex flex-col', mobile && 'rounded-2xl border border-line bg-surface p-1.5 shadow-soft')}>
         {q.trim() ? (
@@ -555,8 +573,8 @@ function NoteEditor({ note }) {
   return (
     <article {...uploader.dropProps}>
       <div className="flex items-start gap-2">
-        <button onClick={icon.toggle} className="grid size-11 shrink-0 place-items-center rounded-xl text-[26px] transition-colors hover:bg-hover">
-          {note.icon}
+        <button onClick={icon.toggle} aria-label="Cambiar icono" className="grid size-11 shrink-0 place-items-center rounded-xl transition-colors hover:bg-hover">
+          <NoteIcon note={note} size={24} />
         </button>
         <textarea
           ref={titleRef}
@@ -582,8 +600,15 @@ function NoteEditor({ note }) {
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2 pl-[52px] text-[12.5px] text-faint">
         <button onClick={move.toggle} className="inline-flex h-7 items-center gap-1.5 rounded-md px-1.5 hover:bg-hover hover:text-muted">
-          <Folder size={13} />
-          {project ? `${project.icon} ${project.name}` : 'General'}
+          {project ? (
+            <>
+              <ProjectIcon project={project} size={13} /> {project.name}
+            </>
+          ) : (
+            <>
+              <Folder size={13} /> General
+            </>
+          )}
         </button>
         <span>· editado hace {formatDistanceToNowStrict(new Date(note.updated_at), { locale: es })}</span>
         {hasChecked(note.content) && (
@@ -606,18 +631,15 @@ function NoteEditor({ note }) {
       </div>
 
       <Popover open={icon.open} anchor={icon.anchor} onClose={icon.close} width={260}>
-        <div className="grid grid-cols-8 gap-1 p-1">
-          {NOTE_ICONS.map((i) => (
-            <button key={i} onClick={() => (s.updateNote(note.id, { icon: i }), icon.close())} className={cx('grid aspect-square place-items-center rounded-lg text-[20px] hover:bg-hover', note.icon === i && 'bg-accent-soft')}>
-              {i}
-            </button>
-          ))}
+        <div className="p-1">
+          <IconGrid options={NOTE_ICONS} value={note.icon} onPick={(i) => (s.updateNote(note.id, { icon: i }), icon.close())} color={MORADO} />
         </div>
       </Popover>
       <Popover open={move.open} anchor={move.anchor} onClose={move.close} width={240}>
         <ProjectPicker
           value={note.project_id}
-          generalLabel="📝 General"
+          generalLabel="General"
+          generalIcon={<FileText size={15} className="text-muted" />}
           onChange={(project_id) => {
             move.close()
             s.updateNote(note.id, { project_id })

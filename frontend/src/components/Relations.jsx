@@ -5,6 +5,7 @@ import { useCardNav } from '../lib/nav'
 import { linksOf } from '../lib/links'
 import { groupLabels, projectGroups } from '../lib/cards'
 import { Checkbox, cx, IconButton, Popover, usePopover } from './ui'
+import { ProjectLabel } from './Icons'
 
 const KINDS = [
   { id: 'child', name: 'Subtarea', hint: 'La otra tarjeta pasa a ser parte de esta' },
@@ -191,7 +192,7 @@ function LinkPicker({ card, onDone }) {
         {results.map((c) => (
           <button key={c.id} onClick={() => pick(c)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left hover:bg-hover">
             <span className={cx('min-w-0 flex-1 truncate text-[14px]', c.done && 'text-faint line-through')}>{c.title || 'Sin título'}</span>
-            <span className="max-w-28 shrink-0 truncate text-[12px] text-faint">{c.project_id ? `${s.projects[c.project_id]?.icon} ${s.projects[c.project_id]?.name}` : 'Bandeja'}</span>
+            <ProjectLabel project={c.project_id ? s.projects[c.project_id] : null} size={12} className="max-w-28 shrink-0 text-[12px] text-faint" />
           </button>
         ))}
         {results.length === 0 && <p className="px-2.5 py-3 text-[13px] text-faint">Nada coincide.</p>}

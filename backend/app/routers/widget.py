@@ -550,7 +550,7 @@ def _project(c: _Ctx, b: dict) -> dict:
         detail, dtone = f"{st['done']} de {st['total']} hechas" if st["total"] else "sin tarjetas", None
     ratio = st["done"] / st["total"] if st["total"] else 0
     return {
-        "kind": "stat", "label": f"{p.icon} {p.name}".strip(), "dot": None,
+        "kind": "stat", "label": p.name, "dot": None,
         "value": _plural(st["pending"], "pendiente", "pendientes") if st["pending"] else "Al día",
         "short": str(st["pending"]),
         "value_tone": "positive" if not st["pending"] else None,
@@ -571,7 +571,7 @@ def _projects(c: _Ctx, b: dict) -> dict:
         if st["overdue"]:
             worst = "over"
         rows.append({
-            "text": f"{p.icon} {p.name}".strip(), "dot": None,
+            "text": p.name, "dot": None,
             "bar": {"ratio": st["done"] / st["total"] if st["total"] else 0, "color": c.color(p)},
             "right": str(st["pending"]) if st["pending"] else "✓",
             "right_tone": "negative" if st["overdue"] else "positive" if not st["pending"] else None,

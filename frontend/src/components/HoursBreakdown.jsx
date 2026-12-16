@@ -6,6 +6,7 @@ import { dateOf, dayKey, fmtH } from '../lib/hours'
 import { clientOfProject } from './HoursParts'
 import { Collapse, cx } from './ui'
 import { HoursCalendar } from './HoursCalendar'
+import { ProjectIcon } from './Icons'
 
 const TABS = [
   { id: 'projects', name: 'Por proyecto' },
@@ -105,7 +106,7 @@ function ProjectBreakdown({ keys, viewKey, style }) {
               <div key={g.key}>
                 <button onClick={() => setOpenKey(open ? null : g.key)} className="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-left transition-colors hover:bg-hover">
                   <ChevronRight size={14} className="shrink-0 text-faint" style={{ transform: `rotate(${open ? 90 : 0}deg)`, transition: 'transform .25s cubic-bezier(.32,.72,0,1)' }} />
-                  <span className="w-4 shrink-0 text-center text-[13px]">{g.project?.icon || ''}</span>
+                  <span className="grid w-4 shrink-0 place-items-center">{g.project && <ProjectIcon project={g.project} size={14} />}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px]">{g.name}</span>
                     <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-sunken">

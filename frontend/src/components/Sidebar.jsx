@@ -9,6 +9,7 @@ import { Logo, Wordmark } from './Logo'
 import { isInactive } from '../lib/cards'
 import { useMenu } from '../lib/menu'
 import { colorHex } from '../lib/palette'
+import { ProjectIcon } from './Icons'
 
 export function useNav() {
   const cards = useStore((s) => s.cards)
@@ -103,10 +104,10 @@ function ProjectTile({ project, dim }) {
   const c = colorHex(project.color)
   return (
     <span
-      className={cx('grid size-7 place-items-center rounded-lg text-[15px] leading-none', dim && 'opacity-60 grayscale')}
+      className={cx('grid size-7 place-items-center rounded-lg', dim && 'opacity-60 grayscale')}
       style={{ background: `color-mix(in oklab, ${c} 16%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${c} 12%, transparent)` }}
     >
-      {project.icon}
+      <ProjectIcon project={project} size={15} />
     </span>
   )
 }

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { addDays } from 'date-fns'
-import { ArrowRight, Check, ChevronDown, Clock, TriangleAlert, ChevronLeft, ChevronRight, Download, LogIn, Plus, RotateCcw, SlidersHorizontal, Trash2, Utensils, Wand2 } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Clock, TriangleAlert, ChevronLeft, ChevronRight, Download, LogIn, Plus, RotateCcw, SlidersHorizontal, Trash2, TreePalm, Utensils, Wand2 } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { useCardNav } from '../lib/nav'
 import { fmt } from '../lib/dates'
@@ -16,6 +16,9 @@ import { Block, Button, Collapse, cx, Empty, IconButton, SectionIcon } from '../
 import { PageHeader } from '../components/PageHeader'
 import { colorHex } from '../lib/palette'
 import { SECTIONS } from '../lib/sections'
+import { ProjectIcon } from '../components/Icons'
+
+const MENTA = colorHex(SECTIONS.vacaciones.color)
 
 /* Reloj de la página: lo que depende de la hora (trabajado, cuenta atrás) se
    recalcula cada 30 s, y a medianoche la vista salta al día nuevo */
@@ -196,7 +199,7 @@ function EntryRow({ entry, style, step, onOpenCard }) {
           className={cx(cell, 'block h-auto min-h-9 w-full resize-none overflow-hidden py-[7px] font-medium leading-[22px] text-ink placeholder:text-faint sm:order-2 sm:flex-1')}
         />
         <div className="flex min-w-0 items-center sm:order-1 sm:w-32 sm:shrink-0">
-          {project && <span className="pl-2 text-[13px] leading-none">{project.icon}</span>}
+          {project && <ProjectIcon project={project} size={14} className="ml-2" />}
           <input
             value={client}
             onChange={(e) => setClient(e.target.value)}
@@ -278,7 +281,7 @@ function AddEntry({ viewKey, settings, suggestedMinutes, onAdded }) {
           suggestions={clients.map((c) => ({ key: c.name, label: c.name, project: c.project }))}
           render={(c) => (
             <>
-              <span className="w-4 text-center text-[13px]">{c.project?.icon || ''}</span>
+              <span className="grid w-4 shrink-0 place-items-center">{c.project && <ProjectIcon project={c.project} size={14} />}</span>
               <span className="truncate">{c.label}</span>
             </>
           )}
@@ -392,7 +395,7 @@ export function HoursPage() {
   let big = null
   let caption = null
   if (day.vacation && !st.imputed) {
-    big = <span className="text-[40px] leading-none">🌴</span>
+    big = <TreePalm size={40} strokeWidth={2} style={{ color: MENTA }} />
     caption = 'De vacaciones'
   } else if (st.worked == null) {
     caption = 'Indica la entrada'
@@ -416,7 +419,7 @@ export function HoursPage() {
           <>
             {' · '}
             <Link to={`/vacaciones?d=${viewKey}`} className="underline-offset-4 hover:text-muted hover:underline">
-              🌴 de vacaciones
+              <TreePalm size={13} className="-mt-0.5 mr-1 inline" style={{ color: MENTA }} />de vacaciones
             </Link>
           </>
         ) : (

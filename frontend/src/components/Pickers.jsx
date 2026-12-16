@@ -7,6 +7,7 @@ import { groupLabels } from '../lib/cards'
 import { LABEL_COLORS } from '../lib/palette'
 import { allDayIso, fmt, QUICK_DATES, toTimeInput } from '../lib/dates'
 import { cx, Divider, IconButton, MenuItem, MenuLabel, Toggle } from './ui'
+import { ProjectIcon } from './Icons'
 
 /* Selector de etiquetas de un grupo: buscar, marcar y crear al vuelo */
 export function LabelPicker({ group, selected, onChange }) {
@@ -168,18 +169,22 @@ export function DatePicker({ value, allDay = true, onChange, onClear }) {
   )
 }
 
-export function ProjectPicker({ value, onChange, generalLabel = '📥 Bandeja' }) {
+export function ProjectPicker({ value, onChange, generalLabel = 'Bandeja', generalIcon }) {
   const projects = useStore((s) => s.projects)
   const list = Object.values(projects).filter((p) => !p.archived).sort((a, b) => a.position - b.position)
   return (
     <div>
       <MenuLabel>Mover a</MenuLabel>
       <MenuItem active={value === null} onClick={() => onChange(null)}>
-        {generalLabel}
+        <span className="inline-flex items-center gap-2">
+          {generalIcon || <ProjectIcon project={null} size={15} />} {generalLabel}
+        </span>
       </MenuItem>
       {list.map((p) => (
         <MenuItem key={p.id} active={value === p.id} onClick={() => onChange(p.id)}>
-          <span className="mr-1">{p.icon}</span> {p.name}
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <ProjectIcon project={p} size={15} /> <span className="truncate">{p.name}</span>
+          </span>
         </MenuItem>
       ))}
     </div>

@@ -20,6 +20,7 @@ import { SortEditor, sortName as sortNameOf } from '../components/SortEditor'
 import { SortableList, SortableRow } from '../components/Sortable'
 import { arrayMove } from '@dnd-kit/sortable'
 import { Button, cx, Divider, IconButton, LabelChip, MenuItem, MenuLabel, Popover, spring, Toggle, usePopover } from '../components/ui'
+import { ProjectIcon } from '../components/Icons'
 
 export const VIEW_KINDS = [
   { id: 'board', name: 'Tablero', icon: Columns3 },
@@ -264,10 +265,10 @@ function ProjectHeader({ project, done, total, onSettings }) {
       <div className="relative rounded-2xl px-4 py-4 sm:px-6 sm:py-5" style={{ background: `color-mix(in oklab, ${c} 22%, var(--surface))` }}>
         <div className="flex items-center gap-4">
           <div
-            className="grid size-14 shrink-0 place-items-center rounded-2xl text-[28px] leading-none shadow-[0_1px_2px_rgb(0_0_0/0.06)] sm:size-16 sm:text-[32px]"
+            className="grid size-14 shrink-0 place-items-center rounded-2xl shadow-[0_1px_2px_rgb(0_0_0/0.06)] sm:size-16"
             style={{ background: `color-mix(in oklab, ${c} 8%, var(--surface))` }}
           >
-            {project.icon}
+            <ProjectIcon project={project} size={28} className="sm:size-8" />
           </div>
           <div className="min-w-0 flex-1">
             <AutoText

@@ -11,6 +11,7 @@ import { ARRIVE, css, LEAVE, useBackToClose, usePresence } from '../lib/layers'
 import { cardPath } from '../lib/nav'
 import { notePath, noteText } from './Notes'
 import { useFromTemplate } from './Templates'
+import { NoteIcon, ProjectIcon, ProjectLabel } from './Icons'
 
 /* ⌘K: buscar cualquier cosa y, si no existe, capturarla a la bandeja con
    Enter. Capturar no debería pedir decidir antes dónde va. */
@@ -98,7 +99,7 @@ export function CommandPalette({ open, onClose, onNewProject }) {
                   <Command.Group heading="Proyectos" className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-[11.5px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-faint">
                     {results.projects.map((p) => (
                       <Command.Item key={p.id} value={`p${p.id}`} onSelect={() => go(`/p/${p.id}`)} className={item}>
-                        <span className="w-4 text-center">{p.icon}</span>
+                        <ProjectIcon project={p} size={16} />
                         {p.name}
                       </Command.Item>
                     ))}
@@ -120,7 +121,7 @@ export function CommandPalette({ open, onClose, onNewProject }) {
                       >
                         <LayoutTemplate size={16} className="text-accent" />
                         <span className="flex-1 truncate">{t.template?.name || 'Sin nombre'}</span>
-                        <span className="truncate text-[12.5px] text-faint">{t.project_id ? `${projects[t.project_id]?.icon} ${projects[t.project_id]?.name}` : 'General'}</span>
+                        <ProjectLabel project={t.project_id ? projects[t.project_id] : null} empty="General" size={12} className="text-[12.5px] text-faint" />
                       </Command.Item>
                     ))}
                   </Command.Group>
@@ -129,9 +130,9 @@ export function CommandPalette({ open, onClose, onNewProject }) {
                   <Command.Group heading="Apuntes" className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-[11.5px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-faint">
                     {results.notes.map((n) => (
                       <Command.Item key={n.id} value={`n${n.id}`} onSelect={() => go(notePath(n))} className={item}>
-                        <span className="w-4 text-center">{n.icon}</span>
+                        <NoteIcon note={n} size={16} />
                         <span className="flex-1 truncate">{n.title || 'Sin título'}</span>
-                        <span className="truncate text-[12.5px] text-faint">{n.project_id ? `${projects[n.project_id]?.icon} ${projects[n.project_id]?.name}` : 'General'}</span>
+                        {n.project_id ? <ProjectLabel project={projects[n.project_id]} size={12} className="text-[12.5px] text-faint" /> : <span className="text-[12.5px] text-faint">General</span>}
                       </Command.Item>
                     ))}
                   </Command.Group>
@@ -142,9 +143,7 @@ export function CommandPalette({ open, onClose, onNewProject }) {
                       <Command.Item key={c.id} value={`c${c.id}`} onSelect={() => go(cardPath(c))} className={item}>
                         <FileText size={16} className="text-muted" />
                         <span className={`flex-1 truncate ${c.done ? 'text-faint line-through' : ''}`}>{c.title || 'Sin título'}</span>
-                        <span className="truncate text-[12.5px] text-faint">
-                          {c.project_id ? `${projects[c.project_id]?.icon} ${projects[c.project_id]?.name}` : 'Bandeja'}
-                        </span>
+                        <ProjectLabel project={c.project_id ? projects[c.project_id] : null} size={12} className="text-[12.5px] text-faint" />
                       </Command.Item>
                     ))}
                   </Command.Group>

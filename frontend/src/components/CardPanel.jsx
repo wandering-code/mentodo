@@ -17,6 +17,7 @@ import { DueBadge, usePriorityTone } from './CardTile'
 import { colorHex } from '../lib/palette'
 import { readDate, useDeadlineKey } from '../lib/deadline'
 import { ARRIVE, css, LEAVE, QUICK, useLatest, usePresence } from '../lib/layers'
+import { ProjectIcon } from './Icons'
 
 // El editor (TipTap) es lo más pesado de la app: se descarga al abrir la
 // primera tarjeta, no en el arranque
@@ -173,7 +174,7 @@ function CardBody({ card, onClose, mobile, wide, onToggleWide, dragHandlers }) {
         {isTemplate ? (
           <span className="flex h-8 min-w-0 items-center gap-1.5 rounded-lg bg-accent-soft px-2 text-[13px] font-medium text-accent">
             <LayoutTemplate size={14} />
-            <span className="truncate">Plantilla · {project ? `${project.icon} ${project.name}` : 'general'}</span>
+            <span className="truncate">Plantilla · {project ? project.name : 'general'}</span>
           </span>
         ) : (
           <button onClick={move.toggle} title="Mover a otro proyecto" className="flex h-8 min-w-0 items-center gap-2 rounded-lg pl-1 pr-2 text-[13px] font-medium text-muted transition-colors hover:bg-hover hover:text-ink">
@@ -181,7 +182,7 @@ function CardBody({ card, onClose, mobile, wide, onToggleWide, dragHandlers }) {
               className="grid size-6 shrink-0 place-items-center rounded-md text-[13px]"
               style={{ background: project ? `color-mix(in oklab, ${colorHex(project.color)} 18%, transparent)` : 'var(--sunken)' }}
             >
-              {project ? project.icon : '📥'}
+              <ProjectIcon project={project} size={14} />
             </span>
             <span className="truncate">{project ? project.name : 'Bandeja'}</span>
           </button>

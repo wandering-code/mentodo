@@ -18,7 +18,7 @@ router = APIRouter(tags=["notes"])
 class NoteIn(BaseModel):
     project_id: int | None = None
     title: str = Field("", max_length=300)
-    icon: str = Field("📝", max_length=16)
+    icon: str = Field("file", max_length=16)
     content: dict | None = None
 
 

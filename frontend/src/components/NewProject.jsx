@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useStore } from '../lib/store'
-import { PROJECT_ICONS } from '../lib/palette'
-import { Button, cx, Input, Modal } from './ui'
+import { PROJECT_ICONS } from '../lib/icons'
+import { IconGrid, ProjectIcon } from './Icons'
+import { Button, Input, Modal } from './ui'
 
 export function NewProjectModal({ open, onClose }) {
   const [name, setName] = useState('')
-  const [icon, setIcon] = useState('📁')
+  const [icon, setIcon] = useState('folder')
   const [busy, setBusy] = useState(false)
   const createProject = useStore((s) => s.createProject)
   const nav = useNavigate()
@@ -36,20 +37,13 @@ export function NewProjectModal({ open, onClose }) {
         <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Nuevo proyecto</h2>
         <p className="mt-1 text-sm text-muted">Empieza con Estado y Prioridad; podrás cambiar las etiquetas cuando quieras.</p>
         <div className="mt-4 flex gap-2">
-          <div className="grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-sunken text-xl">{icon}</div>
+          <div className="grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-sunken">
+            <ProjectIcon project={{ icon, color: 'bosque' }} size={19} />
+          </div>
           <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre del proyecto" />
         </div>
-        <div className="mt-3 grid grid-cols-10 gap-1">
-          {PROJECT_ICONS.map((i) => (
-            <button
-              type="button"
-              key={i}
-              onClick={() => setIcon(i)}
-              className={cx('grid aspect-square place-items-center rounded-lg text-lg transition-colors', icon === i ? 'bg-accent-soft' : 'hover:bg-hover')}
-            >
-              {i}
-            </button>
-          ))}
+        <div className="mt-3">
+          <IconGrid options={PROJECT_ICONS} value={icon} onPick={setIcon} cols={10} />
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <Button type="button" onClick={onClose}>

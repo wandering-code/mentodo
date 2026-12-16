@@ -13,6 +13,7 @@ import { CardPanel } from './CardPanel'
 import { cx, IconButton, Scrim, shortcut } from './ui'
 import { CardContextMenu } from './CardMenu'
 import { useUpdateOnNavigate } from '../lib/update'
+import { ProjectIcon } from './Icons'
 
 function useWide(bp) {
   const [w, setW] = useState(() => window.innerWidth >= bp)
@@ -208,7 +209,7 @@ function useTitle() {
     const p = projects[Number(m[1])]
     return p ? (
       <span className="flex items-center gap-2">
-        <span>{p.icon}</span>
+        <ProjectIcon project={p} size={16} />
         <span className="truncate">{p.name}</span>
       </span>
     ) : ''

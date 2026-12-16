@@ -19,7 +19,7 @@ router = APIRouter(tags=["projects"])
 
 class ProjectIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
-    icon: str = Field("📁", max_length=16)
+    icon: str = Field("folder", max_length=16)
     color: str = Field("salvia", max_length=20)
     description: str = ""
 
